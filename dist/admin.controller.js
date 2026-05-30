@@ -1,0 +1,253 @@
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.AdminController = void 0;
+const common_1 = require("@nestjs/common");
+const auth_service_1 = require("./auth.service");
+const restaurant_service_1 = require("./restaurant.service");
+let AdminController = class AdminController {
+    constructor(authService, restaurantService) {
+        this.authService = authService;
+        this.restaurantService = restaurantService;
+    }
+    async me(authorization) {
+        return this.authService.requireUser(authorization);
+    }
+    async getOverview(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.getAdminOverview(current.restaurantId);
+    }
+    async getTables(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.getTables(current.restaurantId);
+    }
+    async createTable(authorization, body) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.createTable(current.restaurantId, body);
+    }
+    async updateTable(authorization, id, body) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.updateTable(current.restaurantId, Number(id), body);
+    }
+    async getMenu(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.getAdminMenu(current.restaurantId);
+    }
+    async createMenuItem(authorization, body) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.createMenuItem(current.restaurantId, body);
+    }
+    async updateMenuItem(authorization, id, body) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.updateMenuItem(current.restaurantId, Number(id), body);
+    }
+    async deleteMenuItem(authorization, id) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.deleteMenuItem(current.restaurantId, Number(id));
+    }
+    async getOrders(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.getOrdersBoard(current.restaurantId);
+    }
+    async updateOrderItemStatus(authorization, orderId, itemId, body) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.updateOrderItemStatus(current.restaurantId, Number(orderId), Number(itemId), body.status);
+    }
+    async getDevices(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.getDevices(current.restaurantId);
+    }
+    async createDevice(authorization, body) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.createDevice(current.restaurantId, body);
+    }
+    async updateDevice(authorization, id, body) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.updateDevice(current.restaurantId, Number(id), body);
+    }
+    async deleteDevice(authorization, id) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.deleteDevice(current.restaurantId, Number(id));
+    }
+    async getSettings(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.getRestaurantSettings(current.restaurantId);
+    }
+    async updateSettings(authorization, body) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.updateRestaurantSettings(current.restaurantId, body);
+    }
+    async sessions(authorization) {
+        return this.authService.listSessions(authorization);
+    }
+    async revokeSession(authorization, id) {
+        return this.authService.revokeSession(authorization, id);
+    }
+};
+exports.AdminController = AdminController;
+__decorate([
+    (0, common_1.Get)("me"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "me", null);
+__decorate([
+    (0, common_1.Get)("overview"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getOverview", null);
+__decorate([
+    (0, common_1.Get)("tables"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getTables", null);
+__decorate([
+    (0, common_1.Post)("tables"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "createTable", null);
+__decorate([
+    (0, common_1.Patch)("tables/:id"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Param)("id")),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "updateTable", null);
+__decorate([
+    (0, common_1.Get)("menu"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getMenu", null);
+__decorate([
+    (0, common_1.Post)("menu"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "createMenuItem", null);
+__decorate([
+    (0, common_1.Patch)("menu/:id"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Param)("id")),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "updateMenuItem", null);
+__decorate([
+    (0, common_1.Delete)("menu/:id"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Param)("id")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "deleteMenuItem", null);
+__decorate([
+    (0, common_1.Get)("orders"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getOrders", null);
+__decorate([
+    (0, common_1.Patch)("orders/:orderId/items/:itemId"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Param)("orderId")),
+    __param(2, (0, common_1.Param)("itemId")),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "updateOrderItemStatus", null);
+__decorate([
+    (0, common_1.Get)("devices"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getDevices", null);
+__decorate([
+    (0, common_1.Post)("devices"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "createDevice", null);
+__decorate([
+    (0, common_1.Patch)("devices/:id"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Param)("id")),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "updateDevice", null);
+__decorate([
+    (0, common_1.Delete)("devices/:id"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Param)("id")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "deleteDevice", null);
+__decorate([
+    (0, common_1.Get)("settings"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getSettings", null);
+__decorate([
+    (0, common_1.Patch)("settings"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "updateSettings", null);
+__decorate([
+    (0, common_1.Get)("sessions"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "sessions", null);
+__decorate([
+    (0, common_1.Delete)("sessions/:id"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Param)("id")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "revokeSession", null);
+exports.AdminController = AdminController = __decorate([
+    (0, common_1.Controller)("admin"),
+    __metadata("design:paramtypes", [auth_service_1.AuthService,
+        restaurant_service_1.RestaurantService])
+], AdminController);
+//# sourceMappingURL=admin.controller.js.map
