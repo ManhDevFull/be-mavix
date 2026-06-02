@@ -44,7 +44,6 @@ export declare class RestaurantService {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
-        publicMenuUrl: string;
     }>;
     updateRestaurantSettings(restaurantId: number, body: {
         name?: string;
@@ -66,7 +65,6 @@ export declare class RestaurantService {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
-        publicMenuUrl: string;
     }>;
     getRestaurantIdBySlug(slug: string): Promise<number>;
     getWorkspaceContext(slug: string): Promise<{

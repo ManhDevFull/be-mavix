@@ -133,8 +133,7 @@ let RestaurantService = class RestaurantService {
             qrBankName: row.qr_bank_name,
             qrBankAccountName: row.qr_bank_account_name,
             qrBankAccountNumber: row.qr_bank_account_number,
-            qrPaymentPrefix: row.qr_payment_prefix,
-            publicMenuUrl: `${env_1.appEnv.publicAppUrl}/${row.slug}/A1`
+            qrPaymentPrefix: row.qr_payment_prefix
         };
     }
     async updateRestaurantSettings(restaurantId, body) {

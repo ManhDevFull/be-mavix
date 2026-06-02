@@ -171,8 +171,7 @@ export class RestaurantService {
       qrBankName: row.qr_bank_name,
       qrBankAccountName: row.qr_bank_account_name,
       qrBankAccountNumber: row.qr_bank_account_number,
-      qrPaymentPrefix: row.qr_payment_prefix,
-      publicMenuUrl: `${appEnv.publicAppUrl}/${row.slug}/A1`
+      qrPaymentPrefix: row.qr_payment_prefix
     };
   }
 

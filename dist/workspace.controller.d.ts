@@ -127,7 +127,6 @@ export declare class WorkspaceController {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
-        publicMenuUrl: string;
     }>;
     updateSettings(body: {
         name?: string;
@@ -149,6 +148,5 @@ export declare class WorkspaceController {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
-        publicMenuUrl: string;
     }>;
 }

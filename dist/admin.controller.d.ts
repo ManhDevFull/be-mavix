@@ -101,7 +101,6 @@ export declare class AdminController {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
-        publicMenuUrl: string;
     }>;
     updateSettings(authorization: string | undefined, body: UpdateSettingsDto): Promise<{
         id: number;
@@ -115,7 +114,6 @@ export declare class AdminController {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
-        publicMenuUrl: string;
     }>;
     sessions(authorization?: string): Promise<{
         currentSessionId: string;
