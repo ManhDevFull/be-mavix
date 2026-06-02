@@ -585,4 +585,41 @@ export class RestaurantService {
       qrBankAccountNumber: row.qr_bank_account_number, qrPaymentPrefix: row.qr_payment_prefix
     };
   }
+
+  async getStaff(restaurantId: number) {
+    const res = await this.db.query(
+      `select id, email, full_name as "fullName", role, created_at as "createdAt"
+       from users
+       where restaurant_id = $1
+       order by created_at desc`,
+      [restaurantId]
+    );
+    return res.rows;
+  }
+
+  async createStaff(restaurantId: number, body: any) {
+    const { hash } = await import("bcryptjs");
+    const { randomUUID } = await import("crypto");
+
+    const id = randomUUID();
+    const passwordHash = await hash(body.password, 10);
+
+    await this.db.query(
+      `insert into users (id, restaurant_id, email, password_hash, full_name, role)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [id, restaurantId, body.email.toLowerCase().trim(), passwordHash, body.fullName, body.role || 'staff']
+    );
+
+    return { id };
+  }
+
+  async deleteStaff(restaurantId: number, staffId: string) {
+    const restaurant = await this.db.query(`select owner_id from restaurants where id = $1`, [restaurantId]);
+    if (restaurant.rows[0].owner_id === staffId) {
+      throw new BadRequestException("Không thể xóa chủ sở hữu");
+    }
+
+    await this.db.query(`delete from users where id = $1 and restaurant_id = $2`, [staffId, restaurantId]);
+    return { ok: true };
+  }
 }

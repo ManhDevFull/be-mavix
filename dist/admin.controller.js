@@ -119,6 +119,18 @@ let AdminController = class AdminController {
         const current = await this.authService.requireUser(authorization);
         return this.restaurantService.getActivityLogs(current.restaurantId);
     }
+    async getStaff(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.getStaff(current.restaurantId);
+    }
+    async createStaff(authorization, body) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.createStaff(current.restaurantId, body);
+    }
+    async deleteStaff(authorization, id) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.deleteStaff(current.restaurantId, id);
+    }
     async requestPasswordChange(authorization, body) {
         return this.authService.requestPasswordChangeOtp(authorization, body);
     }
@@ -319,6 +331,29 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "getActivityLogs", null);
+__decorate([
+    (0, common_1.Get)("staff"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getStaff", null);
+__decorate([
+    (0, common_1.Post)("staff"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "createStaff", null);
+__decorate([
+    (0, common_1.Delete)("staff/:id"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Param)("id")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "deleteStaff", null);
 __decorate([
     (0, common_1.Post)("change-password/request"),
     __param(0, (0, common_1.Headers)("authorization")),

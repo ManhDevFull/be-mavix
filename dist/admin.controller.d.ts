@@ -179,6 +179,13 @@ export declare class AdminController {
         createdAt: string;
         userName: string;
     }[]>;
+    getStaff(authorization?: string): Promise<import("pg").QueryResultRow[]>;
+    createStaff(authorization: string | undefined, body: any): Promise<{
+        id: `${string}-${string}-${string}-${string}-${string}`;
+    }>;
+    deleteStaff(authorization: string | undefined, id: string): Promise<{
+        ok: boolean;
+    }>;
     requestPasswordChange(authorization: string | undefined, body: ChangePasswordRequestDto): Promise<{
         ok: boolean;
     }>;

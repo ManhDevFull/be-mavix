@@ -423,6 +423,30 @@ let RestaurantService = class RestaurantService {
             qrBankAccountNumber: row.qr_bank_account_number, qrPaymentPrefix: row.qr_payment_prefix
         };
     }
+    async getStaff(restaurantId) {
+        const res = await this.db.query(`select id, email, full_name as "fullName", role, created_at as "createdAt"
+       from users
+       where restaurant_id = $1
+       order by created_at desc`, [restaurantId]);
+        return res.rows;
+    }
+    async createStaff(restaurantId, body) {
+        const { hash } = await Promise.resolve().then(() => require("bcryptjs"));
+        const { randomUUID } = await Promise.resolve().then(() => require("crypto"));
+        const id = randomUUID();
+        const passwordHash = await hash(body.password, 10);
+        await this.db.query(`insert into users (id, restaurant_id, email, password_hash, full_name, role)
+       values ($1, $2, $3, $4, $5, $6)`, [id, restaurantId, body.email.toLowerCase().trim(), passwordHash, body.fullName, body.role || 'staff']);
+        return { id };
+    }
+    async deleteStaff(restaurantId, staffId) {
+        const restaurant = await this.db.query(`select owner_id from restaurants where id = $1`, [restaurantId]);
+        if (restaurant.rows[0].owner_id === staffId) {
+            throw new common_1.BadRequestException("Không thể xóa chủ sở hữu");
+        }
+        await this.db.query(`delete from users where id = $1 and restaurant_id = $2`, [staffId, restaurantId]);
+        return { ok: true };
+    }
 };
 exports.RestaurantService = RestaurantService;
 exports.RestaurantService = RestaurantService = __decorate([

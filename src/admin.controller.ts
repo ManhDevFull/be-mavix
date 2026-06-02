@@ -215,6 +215,30 @@ export class AdminController {
     return this.restaurantService.getActivityLogs(current.restaurantId);
   }
 
+  @Get("staff")
+  async getStaff(@Headers("authorization") authorization?: string) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.getStaff(current.restaurantId);
+  }
+
+  @Post("staff")
+  async createStaff(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: any
+  ) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.createStaff(current.restaurantId, body);
+  }
+
+  @Delete("staff/:id")
+  async deleteStaff(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string
+  ) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.deleteStaff(current.restaurantId, id);
+  }
+
   @Post("change-password/request")
   async requestPasswordChange(
     @Headers("authorization") authorization: string | undefined,

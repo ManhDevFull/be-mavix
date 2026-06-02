@@ -235,4 +235,11 @@ export declare class RestaurantService {
     logActivity(restaurantId: number, userId: string | null, action: string, description: string, metadata?: any): Promise<void>;
     private getRestaurantBySlug;
     private getTableBySlugAndCode;
+    getStaff(restaurantId: number): Promise<import("pg").QueryResultRow[]>;
+    createStaff(restaurantId: number, body: any): Promise<{
+        id: `${string}-${string}-${string}-${string}-${string}`;
+    }>;
+    deleteStaff(restaurantId: number, staffId: string): Promise<{
+        ok: boolean;
+    }>;
 }
