@@ -92,6 +92,10 @@ let AdminController = class AdminController {
     async sessions(authorization) {
         return this.authService.listSessions(authorization);
     }
+    async logout(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.authService.revokeSession(authorization, current.sessionId);
+    }
     async revokeSession(authorization, id) {
         return this.authService.revokeSession(authorization, id);
     }
@@ -107,9 +111,13 @@ let AdminController = class AdminController {
         const current = await this.authService.requireUser(authorization);
         return this.restaurantService.getAdminReports(current.restaurantId);
     }
-    async getHistory(authorization) {
+    async getOrderHistory(authorization) {
         const current = await this.authService.requireUser(authorization);
-        return this.restaurantService.getActivityHistory(current.restaurantId);
+        return this.restaurantService.getOrderHistory(current.restaurantId);
+    }
+    async getActivityLogs(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.getActivityLogs(current.restaurantId);
     }
     async calculateUpgrade(authorization, plan, months) {
         const current = await this.authService.requireUser(authorization);
@@ -259,6 +267,13 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "sessions", null);
 __decorate([
+    (0, common_1.Post)("sessions/logout"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "logout", null);
+__decorate([
     (0, common_1.Delete)("sessions/:id"),
     __param(0, (0, common_1.Headers)("authorization")),
     __param(1, (0, common_1.Param)("id")),
@@ -289,12 +304,19 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "getReports", null);
 __decorate([
-    (0, common_1.Get)("history"),
+    (0, common_1.Get)("order-history"),
     __param(0, (0, common_1.Headers)("authorization")),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
-], AdminController.prototype, "getHistory", null);
+], AdminController.prototype, "getOrderHistory", null);
+__decorate([
+    (0, common_1.Get)("activity-logs"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getActivityLogs", null);
 __decorate([
     (0, common_1.Get)("subscriptions/calculate"),
     __param(0, (0, common_1.Headers)("authorization")),

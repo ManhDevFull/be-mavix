@@ -20,7 +20,13 @@ export declare class AdminController {
         stats: {
             activeTables: number;
             totalTables: number;
+            todayRevenue: number;
+            pendingOrders: number;
         };
+        hourlyRevenue: {
+            hour: number;
+            total: number;
+        }[];
         orders: {
             orderId: any;
             tableCode: any;
@@ -48,9 +54,9 @@ export declare class AdminController {
         ok: boolean;
     }>;
     getMenu(authorization?: string): Promise<{
-        categories: import("pg").QueryResultRow[];
         items: {
             price: number;
+            categoryName: any;
         }[];
     }>;
     createMenuItem(authorization: string | undefined, body: CreateMenuDto): Promise<{
@@ -125,6 +131,9 @@ export declare class AdminController {
             revoked_at: string | null;
         }[];
     }>;
+    logout(authorization: string | undefined): Promise<{
+        ok: boolean;
+    }>;
     revokeSession(authorization: string | undefined, id: string): Promise<{
         ok: boolean;
     }>;
@@ -154,12 +163,22 @@ export declare class AdminController {
             total_quantity: number;
         }[];
     }>;
-    getHistory(authorization?: string): Promise<{
+    getOrderHistory(authorization?: string): Promise<{
+        id: number;
+        tableCode: string;
+        checkInTime: string;
+        paymentTime: string;
+        amount: number;
+        transactionId: string;
+        paymentMethod: string;
+        items: any;
+    }[]>;
+    getActivityLogs(authorization?: string): Promise<{
         id: number;
         action: string;
         description: string;
-        created_at: string;
-        full_name: string;
+        createdAt: string;
+        userName: string;
     }[]>;
     calculateUpgrade(authorization: string | undefined, plan: string, months: number): Promise<{
         currentPlan: string;

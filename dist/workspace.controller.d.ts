@@ -12,7 +12,13 @@ export declare class WorkspaceController {
         stats: {
             activeTables: number;
             totalTables: number;
+            todayRevenue: number;
+            pendingOrders: number;
         };
+        hourlyRevenue: {
+            hour: number;
+            total: number;
+        }[];
         orders: {
             orderId: any;
             tableCode: any;
@@ -48,9 +54,9 @@ export declare class WorkspaceController {
         ok: boolean;
     }>;
     menu(): Promise<{
-        categories: import("pg").QueryResultRow[];
         items: {
             price: number;
+            categoryName: any;
         }[];
     }>;
     createMenu(body: {

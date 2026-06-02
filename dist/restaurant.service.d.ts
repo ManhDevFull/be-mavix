@@ -106,7 +106,6 @@ export declare class RestaurantService {
         };
         items: {
             id: number;
-            categoryId: number;
             category: string;
             name: string;
             description: string | null;
@@ -136,7 +135,13 @@ export declare class RestaurantService {
         stats: {
             activeTables: number;
             totalTables: number;
+            todayRevenue: number;
+            pendingOrders: number;
         };
+        hourlyRevenue: {
+            hour: number;
+            total: number;
+        }[];
         orders: {
             orderId: any;
             tableCode: any;
@@ -164,9 +169,9 @@ export declare class RestaurantService {
         ok: boolean;
     }>;
     getAdminMenu(restaurantId: number): Promise<{
-        categories: import("pg").QueryResultRow[];
         items: {
             price: number;
+            categoryName: any;
         }[];
     }>;
     createMenuItem(restaurantId: number, body: any): Promise<{
@@ -212,12 +217,22 @@ export declare class RestaurantService {
             total_quantity: number;
         }[];
     }>;
-    getActivityHistory(restaurantId: number): Promise<{
+    getOrderHistory(restaurantId: number): Promise<{
+        id: number;
+        tableCode: string;
+        checkInTime: string;
+        paymentTime: string;
+        amount: number;
+        transactionId: string;
+        paymentMethod: string;
+        items: any;
+    }[]>;
+    getActivityLogs(restaurantId: number): Promise<{
         id: number;
         action: string;
         description: string;
-        created_at: string;
-        full_name: string;
+        createdAt: string;
+        userName: string;
     }[]>;
     logActivity(restaurantId: number, userId: string | null, action: string, description: string, metadata?: any): Promise<void>;
     private getRestaurantBySlug;

@@ -166,6 +166,12 @@ export class AdminController {
     return this.authService.listSessions(authorization);
   }
 
+  @Post("sessions/logout")
+  async logout(@Headers("authorization") authorization: string | undefined) {
+    const current = await this.authService.requireUser(authorization);
+    return this.authService.revokeSession(authorization, current.sessionId);
+  }
+
   @Delete("sessions/:id")
   async revokeSession(
     @Headers("authorization") authorization: string | undefined,
@@ -195,10 +201,16 @@ export class AdminController {
     return this.restaurantService.getAdminReports(current.restaurantId);
   }
 
-  @Get("history")
-  async getHistory(@Headers("authorization") authorization?: string) {
+  @Get("order-history")
+  async getOrderHistory(@Headers("authorization") authorization?: string) {
     const current = await this.authService.requireUser(authorization);
-    return this.restaurantService.getActivityHistory(current.restaurantId);
+    return this.restaurantService.getOrderHistory(current.restaurantId);
+  }
+
+  @Get("activity-logs")
+  async getActivityLogs(@Headers("authorization") authorization?: string) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.getActivityLogs(current.restaurantId);
   }
 
   @Get("subscriptions/calculate")

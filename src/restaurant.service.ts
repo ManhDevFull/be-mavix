@@ -225,12 +225,12 @@ export class RestaurantService {
   async getPublicMenu(slug: string, tableCode: string) {
     const table = await this.getTableBySlugAndCode(slug, tableCode);
     const itemsResult = await this.db.query<{
-      id: number; category_id: number; category_name: string; name: string;
+      id: number; category_name: string; name: string;
       description: string | null; price: number; image_url: string | null; is_available: boolean;
     }>(
-      `select mi.id, mi.category_id, mc.name as category_name, mi.name, mi.description, mi.price, mi.image_url, mi.is_available
-       from menu_items mi join menu_categories mc on mc.id = mi.category_id
-       where mi.restaurant_id = $1 order by mc.sort_order asc, mi.name asc`,
+      `select mi.id, mi.category_name, mi.name, mi.description, mi.price, mi.image_url, mi.is_available
+       from menu_items mi
+       where mi.restaurant_id = $1 order by mi.category_name asc, mi.name asc`,
       [table.restaurantId]
     );
     return {
@@ -241,7 +241,7 @@ export class RestaurantService {
       },
       table: { code: table.tableCode, displayName: table.displayName, status: table.status },
       items: itemsResult.rows.map(item => ({
-        id: item.id, categoryId: item.category_id, category: item.category_name, name: item.name,
+        id: item.id, category: item.category_name, name: item.name,
         description: item.description, price: Number(item.price), imageUrl: item.image_url, isAvailable: item.is_available
       }))
     };
@@ -308,8 +308,35 @@ export class RestaurantService {
   }
 
   async getAdminOverview(restaurantId: number) {
-    const stats = await this.db.query(`select (select count(*) from restaurant_tables where restaurant_id = $1 and status <> 'available') as active_tables, (select count(*) from restaurant_tables where restaurant_id = $1) as total_tables`, [restaurantId]);
-    return { stats: { activeTables: Number(stats.rows[0]?.active_tables || 0), totalTables: Number(stats.rows[0]?.total_tables || 0) }, orders: await this.getOrdersBoard(restaurantId), tables: await this.getTables(restaurantId) };
+    const stats = await this.db.query<{ active_tables: number; total_tables: number; today_revenue: number; pending_orders: number }>(
+      `select 
+        (select count(*) from restaurant_tables where restaurant_id = $1 and status <> 'available') as active_tables,
+        (select count(*) from restaurant_tables where restaurant_id = $1) as total_tables,
+        (select coalesce(sum(total), 0) from orders where restaurant_id = $1 and status = 'paid' and created_at >= date_trunc('day', now())) as today_revenue,
+        (select count(*) from orders where restaurant_id = $1 and status = 'pending') as pending_orders`,
+      [restaurantId]
+    );
+
+    const revenueByHour = await this.db.query<{ hour: number; total: number }>(
+      `select extract(hour from created_at) as hour, sum(total) as total
+       from orders
+       where restaurant_id = $1 and status = 'paid' and created_at >= date_trunc('day', now())
+       group by 1 order by 1 asc`,
+      [restaurantId]
+    );
+
+    const row = stats.rows[0];
+    return {
+      stats: {
+        activeTables: Number(row.active_tables),
+        totalTables: Number(row.total_tables),
+        todayRevenue: Number(row.today_revenue),
+        pendingOrders: Number(row.pending_orders)
+      },
+      hourlyRevenue: revenueByHour.rows.map(r => ({ hour: Number(r.hour), total: Number(r.total) })),
+      orders: await this.getOrdersBoard(restaurantId),
+      tables: await this.getTables(restaurantId)
+    };
   }
 
   async getTables(restaurantId: number) {
@@ -341,18 +368,23 @@ export class RestaurantService {
   }
 
   async getAdminMenu(restaurantId: number) {
-    const cats = await this.db.query(`select * from menu_categories where restaurant_id = $1 order by sort_order asc`, [restaurantId]);
     const items = await this.db.query(`select * from menu_items where restaurant_id = $1 order by id desc`, [restaurantId]);
-    return { categories: cats.rows, items: items.rows.map(i => ({ ...i, price: Number(i.price) })) };
+    return {
+      items: items.rows.map(i => ({
+        ...i,
+        price: Number(i.price),
+        categoryName: i.category_name
+      }))
+    };
   }
 
   async createMenuItem(restaurantId: number, body: any) {
-    const res = await this.db.query(`insert into menu_items (restaurant_id, category_id, name, description, price, is_available) values ($1,$2,$3,$4,$5,$6) returning id`, [restaurantId, body.categoryId, body.name, body.description, body.price, body.isAvailable]);
+    const res = await this.db.query(`insert into menu_items (restaurant_id, category_name, name, description, price, is_available) values ($1,$2,$3,$4,$5,$6) returning id`, [restaurantId, body.categoryName, body.name, body.description, body.price, body.isAvailable]);
     return { id: res.rows[0].id };
   }
 
   async updateMenuItem(restaurantId: number, itemId: number, body: any) {
-    await this.db.query(`update menu_items set category_id = coalesce($3, category_id), name = coalesce($4, name), description = coalesce($5, description), price = coalesce($6, price), is_available = coalesce($7, is_available) where restaurant_id = $1 and id = $2`, [restaurantId, itemId, body.categoryId, body.name, body.description, body.price, body.isAvailable]);
+    await this.db.query(`update menu_items set category_name = coalesce($3, category_name), name = coalesce($4, name), description = coalesce($5, description), price = coalesce($6, price), is_available = coalesce($7, is_available) where restaurant_id = $1 and id = $2`, [restaurantId, itemId, body.categoryName, body.name, body.description, body.price, body.isAvailable]);
     return { ok: true };
   }
 
@@ -451,7 +483,46 @@ export class RestaurantService {
     };
   }
 
-  async getActivityHistory(restaurantId: number) {
+  async getOrderHistory(restaurantId: number) {
+    const orders = await this.db.query<{ id: number; table_code: string; subtotal: number; created_at: string; updated_at: string }>(
+      `select o.id, rt.table_code, o.subtotal, o.created_at, o.updated_at
+       from orders o
+       join restaurant_tables rt on rt.id = o.table_id
+       where o.restaurant_id = $1 and o.status = 'paid'
+       order by o.updated_at desc limit 100`,
+      [restaurantId]
+    );
+
+    const orderIds = orders.rows.map(o => o.id);
+    const items = orderIds.length > 0 ? await this.db.query(
+      `select oi.* from order_items oi where oi.order_id = any($1)`,
+      [orderIds]
+    ) : { rows: [] };
+
+    const itemMap = new Map();
+    items.rows.forEach(i => {
+      const curr = itemMap.get(i.order_id) || [];
+      curr.push({
+        name: i.item_name,
+        quantity: i.quantity,
+        price: Number(i.unit_price)
+      });
+      itemMap.set(i.order_id, curr);
+    });
+
+    return orders.rows.map(o => ({
+      id: o.id,
+      tableCode: o.table_code,
+      checkInTime: o.created_at,
+      paymentTime: o.updated_at,
+      amount: Number(o.subtotal),
+      transactionId: `TX${o.id}${new Date(o.updated_at).getTime().toString().slice(-6)}`,
+      paymentMethod: "Chuyển khoản / QR",
+      items: itemMap.get(o.id) || []
+    }));
+  }
+
+  async getActivityLogs(restaurantId: number) {
     const result = await this.db.query<{ id: number; action: string; description: string; created_at: string; full_name: string }>(
       `select al.*, u.full_name
        from activity_logs al
@@ -460,7 +531,13 @@ export class RestaurantService {
        order by al.created_at desc limit 100`,
       [restaurantId]
     );
-    return result.rows;
+    return result.rows.map(r => ({
+      id: r.id,
+      action: r.action,
+      description: r.description,
+      createdAt: r.created_at,
+      userName: r.full_name || "Hệ thống"
+    }));
   }
 
   async logActivity(restaurantId: number, userId: string | null, action: string, description: string, metadata?: any) {
