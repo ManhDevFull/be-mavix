@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UpgradePlanDto = exports.UpdateSettingsDto = exports.UpdateDeviceDto = exports.CreateDeviceDto = exports.UpdateMenuDto = exports.CreateMenuDto = exports.UpdateTableDto = exports.CreateTableDto = exports.UpdateStatusDto = exports.CreatePublicOrderDto = exports.PublicOrderItemDto = exports.RegisterDto = exports.RefreshDto = exports.LoginDto = exports.RequestOtpDto = void 0;
+exports.ChangePasswordVerifyDto = exports.ChangePasswordRequestDto = exports.UpgradePlanDto = exports.UpdateSettingsDto = exports.UpdateDeviceDto = exports.CreateDeviceDto = exports.UpdateMenuDto = exports.CreateMenuDto = exports.UpdateTableDto = exports.CreateTableDto = exports.UpdateStatusDto = exports.CreatePublicOrderDto = exports.PublicOrderItemDto = exports.RegisterDto = exports.RefreshDto = exports.LoginDto = exports.RequestOtpDto = void 0;
 const class_transformer_1 = require("class-transformer");
 const class_validator_1 = require("class-validator");
 class RequestOtpDto {
@@ -336,4 +336,37 @@ __decorate([
     (0, class_transformer_1.Type)(() => Number),
     __metadata("design:type", Number)
 ], UpgradePlanDto.prototype, "durationMonths", void 0);
+class ChangePasswordRequestDto {
+}
+exports.ChangePasswordRequestDto = ChangePasswordRequestDto;
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)(),
+    __metadata("design:type", String)
+], ChangePasswordRequestDto.prototype, "currentPassword", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)(),
+    (0, class_validator_1.MinLength)(6),
+    __metadata("design:type", String)
+], ChangePasswordRequestDto.prototype, "newPassword", void 0);
+class ChangePasswordVerifyDto {
+}
+exports.ChangePasswordVerifyDto = ChangePasswordVerifyDto;
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)(),
+    __metadata("design:type", String)
+], ChangePasswordVerifyDto.prototype, "otp", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)(),
+    __metadata("design:type", String)
+], ChangePasswordVerifyDto.prototype, "currentPassword", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)(),
+    (0, class_validator_1.MinLength)(6),
+    __metadata("design:type", String)
+], ChangePasswordVerifyDto.prototype, "newPassword", void 0);
 //# sourceMappingURL=auth.dto.js.map

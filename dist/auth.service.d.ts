@@ -96,6 +96,18 @@ export declare class AuthService {
     revokeSession(authorization: string | undefined, sessionId: string): Promise<{
         ok: boolean;
     }>;
+    requestPasswordChangeOtp(authorization: string | undefined, body: {
+        currentPassword: string;
+    }): Promise<{
+        ok: boolean;
+    }>;
+    verifyPasswordChange(authorization: string | undefined, body: {
+        otp: string;
+        currentPassword: string;
+        newPassword: string;
+    }): Promise<{
+        ok: boolean;
+    }>;
     revokeOtherSessions(authorization?: string): Promise<{
         ok: boolean;
     }>;

@@ -119,9 +119,11 @@ let AdminController = class AdminController {
         const current = await this.authService.requireUser(authorization);
         return this.restaurantService.getActivityLogs(current.restaurantId);
     }
-    async calculateUpgrade(authorization, plan, months) {
-        const current = await this.authService.requireUser(authorization);
-        return this.restaurantService.calculateUpgrade(current.restaurantId, plan, months);
+    async requestPasswordChange(authorization, body) {
+        return this.authService.requestPasswordChangeOtp(authorization, body);
+    }
+    async verifyPasswordChange(authorization, body) {
+        return this.authService.verifyPasswordChange(authorization, body);
     }
 };
 exports.AdminController = AdminController;
@@ -318,14 +320,21 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "getActivityLogs", null);
 __decorate([
-    (0, common_1.Get)("subscriptions/calculate"),
+    (0, common_1.Post)("change-password/request"),
     __param(0, (0, common_1.Headers)("authorization")),
-    __param(1, (0, common_1.Query)("plan")),
-    __param(2, (0, common_1.Query)("months", common_1.ParseIntPipe)),
+    __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, Number]),
+    __metadata("design:paramtypes", [Object, auth_dto_1.ChangePasswordRequestDto]),
     __metadata("design:returntype", Promise)
-], AdminController.prototype, "calculateUpgrade", null);
+], AdminController.prototype, "requestPasswordChange", null);
+__decorate([
+    (0, common_1.Post)("change-password/verify"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, auth_dto_1.ChangePasswordVerifyDto]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "verifyPasswordChange", null);
 exports.AdminController = AdminController = __decorate([
     (0, common_1.Controller)("admin"),
     __metadata("design:paramtypes", [auth_service_1.AuthService,

@@ -1,4 +1,4 @@
-import { CreateDeviceDto, CreateMenuDto, CreateTableDto, UpdateDeviceDto, UpdateMenuDto, UpdateSettingsDto, UpdateStatusDto, UpdateTableDto, UpgradePlanDto } from "./dto/auth.dto";
+import { CreateDeviceDto, CreateMenuDto, CreateTableDto, UpdateDeviceDto, UpdateMenuDto, UpdateSettingsDto, UpdateStatusDto, UpdateTableDto, UpgradePlanDto, ChangePasswordRequestDto, ChangePasswordVerifyDto } from "./dto/auth.dto";
 import { AuthService } from "./auth.service";
 import { RestaurantService } from "./restaurant.service";
 export declare class AdminController {
@@ -179,15 +179,10 @@ export declare class AdminController {
         createdAt: string;
         userName: string;
     }[]>;
-    calculateUpgrade(authorization: string | undefined, plan: string, months: number): Promise<{
-        currentPlan: string;
-        targetPlan: string;
-        remainingMonths: number;
-        remainingValue: number;
-        totalNewCost: number;
-        amountToPay: number;
-        isUpgrade: boolean;
-        startsAt: string;
-        expiresAt: string;
+    requestPasswordChange(authorization: string | undefined, body: ChangePasswordRequestDto): Promise<{
+        ok: boolean;
+    }>;
+    verifyPasswordChange(authorization: string | undefined, body: ChangePasswordVerifyDto): Promise<{
+        ok: boolean;
     }>;
 }

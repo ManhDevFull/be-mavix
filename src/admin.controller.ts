@@ -8,7 +8,9 @@ import {
   UpdateSettingsDto,
   UpdateStatusDto,
   UpdateTableDto,
-  UpgradePlanDto
+  UpgradePlanDto,
+  ChangePasswordRequestDto,
+  ChangePasswordVerifyDto
 } from "./dto/auth.dto";
 import { AuthService } from "./auth.service";
 import { RestaurantService } from "./restaurant.service";
@@ -213,13 +215,19 @@ export class AdminController {
     return this.restaurantService.getActivityLogs(current.restaurantId);
   }
 
-  @Get("subscriptions/calculate")
-  async calculateUpgrade(
+  @Post("change-password/request")
+  async requestPasswordChange(
     @Headers("authorization") authorization: string | undefined,
-    @Query("plan") plan: string,
-    @Query("months", ParseIntPipe) months: number
+    @Body() body: ChangePasswordRequestDto
   ) {
-    const current = await this.authService.requireUser(authorization);
-    return this.restaurantService.calculateUpgrade(current.restaurantId, plan, months);
+    return this.authService.requestPasswordChangeOtp(authorization, body);
+  }
+
+  @Post("change-password/verify")
+  async verifyPasswordChange(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: ChangePasswordVerifyDto
+  ) {
+    return this.authService.verifyPasswordChange(authorization, body);
   }
 }

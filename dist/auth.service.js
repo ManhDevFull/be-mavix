@@ -282,6 +282,43 @@ let AuthService = class AuthService {
          and user_id = $2`, [sessionId, current.userId]);
         return { ok: true };
     }
+    async requestPasswordChangeOtp(authorization, body) {
+        const current = await this.requireUser(authorization);
+        const user = await this.db.query(`select password_hash from users where id = $1`, [current.userId]);
+        const isValid = await (0, bcryptjs_1.compare)(body.currentPassword, user.rows[0].password_hash);
+        if (!isValid)
+            throw new common_1.BadRequestException("Mật khẩu hiện tại không chính xác");
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date();
+        expiresAt.setMinutes(expiresAt.getMinutes() + 5);
+        await this.db.query(`insert into otp_requests (email, code, attempts, last_sent_at, expires_at)
+       values ($1, $2, 1, now(), $3)
+       on conflict (email) 
+       do update set code = $2, attempts = 1, last_sent_at = now(), expires_at = $3`, [current.email, code, expiresAt]);
+        await this.mailService.sendOtp(current.email, code);
+        return { ok: true };
+    }
+    async verifyPasswordChange(authorization, body) {
+        const current = await this.requireUser(authorization);
+        const otp = await this.db.query(`select code, expires_at from otp_requests where email = $1`, [current.email]);
+        if (otp.rows.length === 0 || otp.rows[0].code !== body.otp) {
+            throw new common_1.BadRequestException("Mã OTP không chính xác");
+        }
+        if (new Date(otp.rows[0].expires_at) < new Date()) {
+            throw new common_1.BadRequestException("Mã OTP đã hết hạn");
+        }
+        const user = await this.db.query(`select password_hash from users where id = $1`, [current.userId]);
+        const isValid = await (0, bcryptjs_1.compare)(body.currentPassword, user.rows[0].password_hash);
+        if (!isValid)
+            throw new common_1.BadRequestException("Xác thực thất bại");
+        const { hash } = await Promise.resolve().then(() => require("bcryptjs"));
+        const passwordHash = await hash(body.newPassword, 10);
+        await this.db.query(`update users set password_hash = $2, updated_at = now() where id = $1`, [current.userId, passwordHash]);
+        await this.db.query(`insert into activity_logs (restaurant_id, user_id, action, description)
+       values ($1, $2, 'change_password', 'Thay đổi mật khẩu tài khoản')`, [current.restaurantId, current.userId]);
+        await this.db.query(`delete from otp_requests where email = $1`, [current.email]);
+        return { ok: true };
+    }
     async revokeOtherSessions(authorization) {
         const current = await this.requireUser(authorization);
         await this.db.query(`update session_tokens

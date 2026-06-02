@@ -271,3 +271,29 @@ export class UpgradePlanDto {
   @Type(() => Number)
   durationMonths!: number;
 }
+
+export class ChangePasswordRequestDto {
+  @IsString()
+  @IsNotEmpty()
+  currentPassword!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(6)
+  newPassword!: string;
+}
+
+export class ChangePasswordVerifyDto {
+  @IsString()
+  @IsNotEmpty()
+  otp!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  currentPassword!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(6)
+  newPassword!: string;
+}

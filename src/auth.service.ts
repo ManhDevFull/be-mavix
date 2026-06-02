@@ -472,6 +472,84 @@ export class AuthService {
     return { ok: true };
   }
 
+  async requestPasswordChangeOtp(authorization: string | undefined, body: { currentPassword: string }) {
+    const current = await this.requireUser(authorization);
+
+    // 1. Verify current password
+    const user = await this.db.query<{ password_hash: string }>(
+      `select password_hash from users where id = $1`,
+      [current.userId]
+    );
+
+    const isValid = await compare(body.currentPassword, user.rows[0].password_hash);
+    if (!isValid) throw new BadRequestException("Mật khẩu hiện tại không chính xác");
+
+    // 2. Generate and Send OTP
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date();
+    expiresAt.setMinutes(expiresAt.getMinutes() + 5);
+
+    await this.db.query(
+      `insert into otp_requests (email, code, attempts, last_sent_at, expires_at)
+       values ($1, $2, 1, now(), $3)
+       on conflict (email) 
+       do update set code = $2, attempts = 1, last_sent_at = now(), expires_at = $3`,
+      [current.email, code, expiresAt]
+    );
+
+    await this.mailService.sendOtp(current.email, code);
+    return { ok: true };
+  }
+
+  async verifyPasswordChange(authorization: string | undefined, body: { otp: string; currentPassword: string; newPassword: string }) {
+    const current = await this.requireUser(authorization);
+
+    // 1. Verify OTP
+    const otp = await this.db.query<{ code: string; expires_at: string }>(
+      `select code, expires_at from otp_requests where email = $1`,
+      [current.email]
+    );
+
+    if (otp.rows.length === 0 || otp.rows[0].code !== body.otp) {
+      throw new BadRequestException("Mã OTP không chính xác");
+    }
+
+    if (new Date(otp.rows[0].expires_at) < new Date()) {
+      throw new BadRequestException("Mã OTP đã hết hạn");
+    }
+
+    // 2. Verify current password again
+    const user = await this.db.query<{ password_hash: string }>(
+      `select password_hash from users where id = $1`,
+      [current.userId]
+    );
+
+    const isValid = await compare(body.currentPassword, user.rows[0].password_hash);
+    if (!isValid) throw new BadRequestException("Xác thực thất bại");
+
+    // 3. Update password
+    const { hash } = await import("bcryptjs");
+    const passwordHash = await hash(body.newPassword, 10);
+
+    await this.db.query(
+      `update users set password_hash = $2, updated_at = now() where id = $1`,
+      [current.userId, passwordHash]
+    );
+
+    // 4. Log activity
+    await this.db.query(
+      `insert into activity_logs (restaurant_id, user_id, action, description)
+       values ($1, $2, 'change_password', 'Thay đổi mật khẩu tài khoản')`,
+      [current.restaurantId, current.userId]
+    );
+
+    // 5. Clean up OTP
+    await this.db.query(`delete from otp_requests where email = $1`, [current.email]);
+
+    return { ok: true };
+  }
+
+
   async revokeOtherSessions(authorization?: string) {
     const current = await this.requireUser(authorization);
     await this.db.query(

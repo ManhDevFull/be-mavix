@@ -81,3 +81,12 @@ export declare class UpgradePlanDto {
     planName: string;
     durationMonths: number;
 }
+export declare class ChangePasswordRequestDto {
+    currentPassword: string;
+    newPassword: string;
+}
+export declare class ChangePasswordVerifyDto {
+    otp: string;
+    currentPassword: string;
+    newPassword: string;
+}
