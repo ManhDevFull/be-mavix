@@ -161,9 +161,9 @@ let RestaurantService = class RestaurantService {
     }
     async getPublicMenu(slug, tableCode) {
         const table = await this.getTableBySlugAndCode(slug, tableCode);
-        const itemsResult = await this.db.query(`select mi.id, mi.category_name, mi.name, mi.description, mi.price, mi.image_url, mi.is_available
+        const itemsResult = await this.db.query(`select mi.id, mi.name, mi.description, mi.price, mi.image_url, mi.is_available
        from menu_items mi
-       where mi.restaurant_id = $1 order by mi.category_name asc, mi.name asc`, [table.restaurantId]);
+       where mi.restaurant_id = $1 order by mi.name asc`, [table.restaurantId]);
         return {
             restaurant: {
                 slug: table.restaurantSlug, name: table.restaurantName, address: table.address, phone: table.phone,
@@ -172,7 +172,7 @@ let RestaurantService = class RestaurantService {
             },
             table: { code: table.tableCode, displayName: table.displayName, status: table.status },
             items: itemsResult.rows.map(item => ({
-                id: item.id, category: item.category_name, name: item.name,
+                id: item.id, name: item.name,
                 description: item.description, price: Number(item.price), imageUrl: item.image_url, isAvailable: item.is_available
             }))
         };
@@ -266,17 +266,16 @@ let RestaurantService = class RestaurantService {
         return {
             items: items.rows.map(i => ({
                 ...i,
-                price: Number(i.price),
-                categoryName: i.category_name
+                price: Number(i.price)
             }))
         };
     }
     async createMenuItem(restaurantId, body) {
-        const res = await this.db.query(`insert into menu_items (restaurant_id, category_name, name, description, price, is_available) values ($1,$2,$3,$4,$5,$6) returning id`, [restaurantId, body.categoryName, body.name, body.description, body.price, body.isAvailable]);
+        const res = await this.db.query(`insert into menu_items (restaurant_id, name, description, price, is_available) values ($1,$2,$3,$4,$5) returning id`, [restaurantId, body.name, body.description, body.price, body.isAvailable]);
         return { id: res.rows[0].id };
     }
     async updateMenuItem(restaurantId, itemId, body) {
-        await this.db.query(`update menu_items set category_name = coalesce($3, category_name), name = coalesce($4, name), description = coalesce($5, description), price = coalesce($6, price), is_available = coalesce($7, is_available) where restaurant_id = $1 and id = $2`, [restaurantId, itemId, body.categoryName, body.name, body.description, body.price, body.isAvailable]);
+        await this.db.query(`update menu_items set name = coalesce($3, name), description = coalesce($4, description), price = coalesce($5, price), is_available = coalesce($6, is_available) where restaurant_id = $1 and id = $2`, [restaurantId, itemId, body.name, body.description, body.price, body.isAvailable]);
         return { ok: true };
     }
     async deleteMenuItem(restaurantId, itemId) {

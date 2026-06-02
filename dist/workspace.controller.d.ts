@@ -56,7 +56,6 @@ export declare class WorkspaceController {
     menu(): Promise<{
         items: {
             price: number;
-            categoryName: any;
         }[];
     }>;
     createMenu(body: {

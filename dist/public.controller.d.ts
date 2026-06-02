@@ -35,7 +35,6 @@ export declare class PublicController {
         };
         items: {
             id: number;
-            category: string;
             name: string;
             description: string | null;
             price: number;

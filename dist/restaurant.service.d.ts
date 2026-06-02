@@ -106,7 +106,6 @@ export declare class RestaurantService {
         };
         items: {
             id: number;
-            category: string;
             name: string;
             description: string | null;
             price: number;
@@ -171,7 +170,6 @@ export declare class RestaurantService {
     getAdminMenu(restaurantId: number): Promise<{
         items: {
             price: number;
-            categoryName: any;
         }[];
     }>;
     createMenuItem(restaurantId: number, body: any): Promise<{
