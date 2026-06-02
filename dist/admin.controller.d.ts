@@ -1,4 +1,4 @@
-import { CreateDeviceDto, CreateMenuDto, CreateTableDto, UpdateDeviceDto, UpdateMenuDto, UpdateSettingsDto, UpdateStatusDto, UpdateTableDto, UpgradePlanDto, ChangePasswordRequestDto, ChangePasswordVerifyDto } from "./dto/auth.dto";
+import { CreateDeviceDto, CreateMenuDto, CreateTableDto, UpdateDeviceDto, UpdateMenuDto, UpdateSettingsDto, UpdateStatusDto, UpdateTableDto, UpgradePlanDto, ChangePasswordRequestDto, ChangePasswordVerifyDto, CreateStaffDto } from "./dto/auth.dto";
 import { AuthService } from "./auth.service";
 import { RestaurantService } from "./restaurant.service";
 export declare class AdminController {
@@ -180,7 +180,7 @@ export declare class AdminController {
         userName: string;
     }[]>;
     getStaff(authorization?: string): Promise<import("pg").QueryResultRow[]>;
-    createStaff(authorization: string | undefined, body: any): Promise<{
+    createStaff(authorization: string | undefined, body: CreateStaffDto): Promise<{
         id: `${string}-${string}-${string}-${string}-${string}`;
     }>;
     deleteStaff(authorization: string | undefined, id: string): Promise<{

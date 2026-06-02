@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ChangePasswordVerifyDto = exports.ChangePasswordRequestDto = exports.UpgradePlanDto = exports.UpdateSettingsDto = exports.UpdateDeviceDto = exports.CreateDeviceDto = exports.UpdateMenuDto = exports.CreateMenuDto = exports.UpdateTableDto = exports.CreateTableDto = exports.UpdateStatusDto = exports.CreatePublicOrderDto = exports.PublicOrderItemDto = exports.RegisterDto = exports.RefreshDto = exports.LoginDto = exports.RequestOtpDto = void 0;
+exports.CreateStaffDto = exports.ChangePasswordVerifyDto = exports.ChangePasswordRequestDto = exports.UpgradePlanDto = exports.UpdateSettingsDto = exports.UpdateDeviceDto = exports.CreateDeviceDto = exports.UpdateMenuDto = exports.CreateMenuDto = exports.UpdateTableDto = exports.CreateTableDto = exports.UpdateStatusDto = exports.CreatePublicOrderDto = exports.PublicOrderItemDto = exports.RegisterDto = exports.RefreshDto = exports.LoginDto = exports.RequestOtpDto = void 0;
 const class_transformer_1 = require("class-transformer");
 const class_validator_1 = require("class-validator");
 class RequestOtpDto {
@@ -166,12 +166,6 @@ class CreateMenuDto {
 }
 exports.CreateMenuDto = CreateMenuDto;
 __decorate([
-    (0, class_validator_1.IsNumber)(),
-    (0, class_transformer_1.Type)(() => Number),
-    (0, class_validator_1.Min)(0),
-    __metadata("design:type", Number)
-], CreateMenuDto.prototype, "categoryId", void 0);
-__decorate([
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
@@ -194,12 +188,6 @@ __decorate([
 class UpdateMenuDto {
 }
 exports.UpdateMenuDto = UpdateMenuDto;
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsNumber)(),
-    (0, class_transformer_1.Type)(() => Number),
-    __metadata("design:type", Number)
-], UpdateMenuDto.prototype, "categoryId", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
@@ -369,4 +357,26 @@ __decorate([
     (0, class_validator_1.MinLength)(6),
     __metadata("design:type", String)
 ], ChangePasswordVerifyDto.prototype, "newPassword", void 0);
+class CreateStaffDto {
+}
+exports.CreateStaffDto = CreateStaffDto;
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)(),
+    __metadata("design:type", String)
+], CreateStaffDto.prototype, "fullName", void 0);
+__decorate([
+    (0, class_validator_1.IsEmail)(),
+    __metadata("design:type", String)
+], CreateStaffDto.prototype, "email", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(8),
+    __metadata("design:type", String)
+], CreateStaffDto.prototype, "password", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsIn)(["staff", "manager"]),
+    __metadata("design:type", String)
+], CreateStaffDto.prototype, "role", void 0);
 //# sourceMappingURL=auth.dto.js.map

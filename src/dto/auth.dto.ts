@@ -134,11 +134,6 @@ export class UpdateTableDto {
 }
 
 export class CreateMenuDto {
-  @IsNumber()
-  @Type(() => Number)
-  @Min(0)
-  categoryId!: number;
-
   @IsString()
   @IsNotEmpty()
   name!: string;
@@ -157,11 +152,6 @@ export class CreateMenuDto {
 }
 
 export class UpdateMenuDto {
-  @IsOptional()
-  @IsNumber()
-  @Type(() => Number)
-  categoryId?: number;
-
   @IsOptional()
   @IsString()
   name?: string;
@@ -296,4 +286,21 @@ export class ChangePasswordVerifyDto {
   @IsNotEmpty()
   @MinLength(6)
   newPassword!: string;
+}
+
+export class CreateStaffDto {
+  @IsString()
+  @IsNotEmpty()
+  fullName!: string;
+
+  @IsEmail()
+  email!: string;
+
+  @IsString()
+  @MinLength(8)
+  password!: string;
+
+  @IsOptional()
+  @IsIn(["staff", "manager"])
+  role?: string;
 }

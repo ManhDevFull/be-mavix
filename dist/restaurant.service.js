@@ -224,10 +224,13 @@ let RestaurantService = class RestaurantService {
         (select count(*) from restaurant_tables where restaurant_id = $1) as total_tables,
         (select coalesce(sum(total), 0) from orders where restaurant_id = $1 and status = 'paid' and created_at >= date_trunc('day', now())) as today_revenue,
         (select count(*) from orders where restaurant_id = $1 and status = 'pending') as pending_orders`, [restaurantId]);
-        const revenueByHour = await this.db.query(`select extract(hour from created_at) as hour, sum(total) as total
-       from orders
-       where restaurant_id = $1 and status = 'paid' and created_at >= date_trunc('day', now())
-       group by 1 order by 1 asc`, [restaurantId]);
+        const revenueByHour = await this.db.query(`select extract(hour from h) as hour, coalesce(sum(o.total), 0) as total
+     from generate_series(date_trunc('hour', now()) - interval '11 hours', date_trunc('hour', now()), interval '1 hour') h
+     left join orders o on date_trunc('hour', o.created_at) = h 
+         and o.restaurant_id = $1 
+         and o.status = 'paid'
+     group by h
+     order by h asc`, [restaurantId]);
         const row = stats.rows[0];
         return {
             stats: {

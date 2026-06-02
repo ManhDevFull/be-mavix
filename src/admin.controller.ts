@@ -10,7 +10,8 @@ import {
   UpdateTableDto,
   UpgradePlanDto,
   ChangePasswordRequestDto,
-  ChangePasswordVerifyDto
+  ChangePasswordVerifyDto,
+  CreateStaffDto
 } from "./dto/auth.dto";
 import { AuthService } from "./auth.service";
 import { RestaurantService } from "./restaurant.service";
@@ -224,7 +225,7 @@ export class AdminController {
   @Post("staff")
   async createStaff(
     @Headers("authorization") authorization: string | undefined,
-    @Body() body: any
+    @Body() body: CreateStaffDto
   ) {
     const current = await this.authService.requireUser(authorization);
     return this.restaurantService.createStaff(current.restaurantId, body);

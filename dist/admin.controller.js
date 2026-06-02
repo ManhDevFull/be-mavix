@@ -343,7 +343,7 @@ __decorate([
     __param(0, (0, common_1.Headers)("authorization")),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:paramtypes", [Object, auth_dto_1.CreateStaffDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "createStaff", null);
 __decorate([

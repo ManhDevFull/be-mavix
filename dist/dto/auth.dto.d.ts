@@ -41,14 +41,12 @@ export declare class UpdateTableDto {
     seats?: number;
 }
 export declare class CreateMenuDto {
-    categoryId: number;
     name: string;
     description?: string;
     price: number;
     isAvailable: boolean;
 }
 export declare class UpdateMenuDto {
-    categoryId?: number;
     name?: string;
     description?: string;
     price?: number;
@@ -89,4 +87,10 @@ export declare class ChangePasswordVerifyDto {
     otp: string;
     currentPassword: string;
     newPassword: string;
+}
+export declare class CreateStaffDto {
+    fullName: string;
+    email: string;
+    password: string;
+    role?: string;
 }
