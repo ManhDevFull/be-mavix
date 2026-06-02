@@ -182,6 +182,7 @@ __decorate([
     __metadata("design:type", Number)
 ], CreateMenuDto.prototype, "price", void 0);
 __decorate([
+    (0, class_validator_1.IsBoolean)(),
     (0, class_transformer_1.Type)(() => Boolean),
     __metadata("design:type", Boolean)
 ], CreateMenuDto.prototype, "isAvailable", void 0);
@@ -206,6 +207,7 @@ __decorate([
 ], UpdateMenuDto.prototype, "price", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
     (0, class_transformer_1.Type)(() => Boolean),
     __metadata("design:type", Boolean)
 ], UpdateMenuDto.prototype, "isAvailable", void 0);

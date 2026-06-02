@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsNumber,
   IsString,
+  IsBoolean,
   Length,
   Matches,
   MinLength,
@@ -147,6 +148,7 @@ export class CreateMenuDto {
   @Min(0)
   price!: number;
 
+  @IsBoolean()
   @Type(() => Boolean)
   isAvailable!: boolean;
 }
@@ -166,6 +168,7 @@ export class UpdateMenuDto {
   price?: number;
 
   @IsOptional()
+  @IsBoolean()
   @Type(() => Boolean)
   isAvailable?: boolean;
 }
