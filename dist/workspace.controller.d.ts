@@ -12,59 +12,34 @@ export declare class WorkspaceController {
         stats: {
             activeTables: number;
             totalTables: number;
-            pendingOrders: number;
-            todayRevenue: number;
         };
-        revenueChart: {
-            label: string;
-            value: number;
-        }[];
         orders: {
-            orderId: number;
-            tableId: number;
-            tableCode: string;
-            displayName: string;
-            orderStatus: string;
+            orderId: any;
+            tableCode: any;
+            displayName: any;
             total: number;
-            customerNote: string | null;
-            createdAt: string;
-            items: {
-                id: number;
-                itemName: string;
-                quantity: number;
-                unitPrice: number;
-                status: string;
-                note: string | null;
-            }[];
+            items: any;
         }[];
         tables: {
-            id: number;
-            tableCode: string;
-            displayName: string;
-            seats: number;
-            status: string;
-            updatedAt: string;
+            id: any;
+            tableCode: any;
+            displayName: any;
+            seats: any;
+            status: any;
         }[];
     }>;
     tables(): Promise<{
-        id: number;
-        tableCode: string;
-        displayName: string;
-        seats: number;
-        status: string;
-        updatedAt: string;
+        id: any;
+        tableCode: any;
+        displayName: any;
+        seats: any;
+        status: any;
     }[]>;
     createTable(body: {
         tableCode: string;
         displayName: string;
         seats: number;
-    }): Promise<{
-        id: number;
-        table_code: string;
-        display_name: string;
-        seats: number;
-        status: string;
-    }>;
+    }): Promise<import("pg").QueryResultRow>;
     updateTable(id: string, body: {
         status?: string;
         displayName?: string;
@@ -73,18 +48,9 @@ export declare class WorkspaceController {
         ok: boolean;
     }>;
     menu(): Promise<{
-        categories: {
-            id: number;
-            name: string;
-            sortOrder: number;
-        }[];
+        categories: import("pg").QueryResultRow[];
         items: {
-            id: number;
-            categoryId: number;
-            name: string;
-            description: string | null;
             price: number;
-            isAvailable: boolean;
         }[];
     }>;
     createMenu(body: {
@@ -109,41 +75,19 @@ export declare class WorkspaceController {
         ok: boolean;
     }>;
     orders(): Promise<{
-        orderId: number;
-        tableId: number;
-        tableCode: string;
-        displayName: string;
-        orderStatus: string;
+        orderId: any;
+        tableCode: any;
+        displayName: any;
         total: number;
-        customerNote: string | null;
-        createdAt: string;
-        items: {
-            id: number;
-            itemName: string;
-            quantity: number;
-            unitPrice: number;
-            status: string;
-            note: string | null;
-        }[];
+        items: any;
     }[]>;
     updateOrderItem(orderId: string, itemId: string, body: {
         status: string;
     }): Promise<{
         ok: boolean;
-        alreadyServed: boolean;
-    } | {
-        ok: boolean;
-        alreadyServed?: undefined;
     }>;
     devices(): Promise<{
-        id: number;
-        deviceCode: string;
-        deviceName: string;
-        deviceType: string;
-        status: string;
         batteryPercent: number;
-        tableCode: string | null;
-        lastSeenAt: string | null;
     }[]>;
     createDevice(body: {
         deviceCode: string;
@@ -172,6 +116,8 @@ export declare class WorkspaceController {
         slug: string;
         address: string | null;
         phone: string | null;
+        plan: string;
+        planExpiresAt: string | null;
         qrBankName: string | null;
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
@@ -192,6 +138,8 @@ export declare class WorkspaceController {
         slug: string;
         address: string | null;
         phone: string | null;
+        plan: string;
+        planExpiresAt: string | null;
         qrBankName: string | null;
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;

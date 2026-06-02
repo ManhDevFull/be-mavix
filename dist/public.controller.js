@@ -14,6 +14,8 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PublicController = void 0;
 const common_1 = require("@nestjs/common");
+const throttler_1 = require("@nestjs/throttler");
+const auth_dto_1 = require("./dto/auth.dto");
 const restaurant_service_1 = require("./restaurant.service");
 let PublicController = class PublicController {
     constructor(restaurantService) {
@@ -47,11 +49,12 @@ __decorate([
 ], PublicController.prototype, "getTableMenu", null);
 __decorate([
     (0, common_1.Post)("restaurants/:slug/tables/:tableCode/orders"),
+    (0, throttler_1.Throttle)({ default: { limit: 20, ttl: 60000 } }),
     __param(0, (0, common_1.Param)("slug")),
     __param(1, (0, common_1.Param)("tableCode")),
     __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String, Object]),
+    __metadata("design:paramtypes", [String, String, auth_dto_1.CreatePublicOrderDto]),
     __metadata("design:returntype", Promise)
 ], PublicController.prototype, "createPublicOrder", null);
 exports.PublicController = PublicController = __decorate([

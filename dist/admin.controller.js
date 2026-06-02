@@ -14,6 +14,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AdminController = void 0;
 const common_1 = require("@nestjs/common");
+const auth_dto_1 = require("./dto/auth.dto");
 const auth_service_1 = require("./auth.service");
 const restaurant_service_1 = require("./restaurant.service");
 let AdminController = class AdminController {
@@ -34,11 +35,11 @@ let AdminController = class AdminController {
     }
     async createTable(authorization, body) {
         const current = await this.authService.requireUser(authorization);
-        return this.restaurantService.createTable(current.restaurantId, body);
+        return this.restaurantService.createTable(current.restaurantId, current.userId, body);
     }
     async updateTable(authorization, id, body) {
         const current = await this.authService.requireUser(authorization);
-        return this.restaurantService.updateTable(current.restaurantId, Number(id), body);
+        return this.restaurantService.updateTable(current.restaurantId, id, body);
     }
     async getMenu(authorization) {
         const current = await this.authService.requireUser(authorization);
@@ -50,11 +51,11 @@ let AdminController = class AdminController {
     }
     async updateMenuItem(authorization, id, body) {
         const current = await this.authService.requireUser(authorization);
-        return this.restaurantService.updateMenuItem(current.restaurantId, Number(id), body);
+        return this.restaurantService.updateMenuItem(current.restaurantId, id, body);
     }
     async deleteMenuItem(authorization, id) {
         const current = await this.authService.requireUser(authorization);
-        return this.restaurantService.deleteMenuItem(current.restaurantId, Number(id));
+        return this.restaurantService.deleteMenuItem(current.restaurantId, id);
     }
     async getOrders(authorization) {
         const current = await this.authService.requireUser(authorization);
@@ -62,7 +63,7 @@ let AdminController = class AdminController {
     }
     async updateOrderItemStatus(authorization, orderId, itemId, body) {
         const current = await this.authService.requireUser(authorization);
-        return this.restaurantService.updateOrderItemStatus(current.restaurantId, Number(orderId), Number(itemId), body.status);
+        return this.restaurantService.updateOrderItemStatus(current.restaurantId, orderId, itemId, body.status);
     }
     async getDevices(authorization) {
         const current = await this.authService.requireUser(authorization);
@@ -74,11 +75,11 @@ let AdminController = class AdminController {
     }
     async updateDevice(authorization, id, body) {
         const current = await this.authService.requireUser(authorization);
-        return this.restaurantService.updateDevice(current.restaurantId, Number(id), body);
+        return this.restaurantService.updateDevice(current.restaurantId, id, body);
     }
     async deleteDevice(authorization, id) {
         const current = await this.authService.requireUser(authorization);
-        return this.restaurantService.deleteDevice(current.restaurantId, Number(id));
+        return this.restaurantService.deleteDevice(current.restaurantId, id);
     }
     async getSettings(authorization) {
         const current = await this.authService.requireUser(authorization);
@@ -93,6 +94,26 @@ let AdminController = class AdminController {
     }
     async revokeSession(authorization, id) {
         return this.authService.revokeSession(authorization, id);
+    }
+    async getSubscriptionHistory(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.getSubscriptionHistory(current.restaurantId);
+    }
+    async upgradePlan(authorization, body) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.upgradePlan(current.restaurantId, body);
+    }
+    async getReports(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.getAdminReports(current.restaurantId);
+    }
+    async getHistory(authorization) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.getActivityHistory(current.restaurantId);
+    }
+    async calculateUpgrade(authorization, plan, months) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.calculateUpgrade(current.restaurantId, plan, months);
     }
 };
 exports.AdminController = AdminController;
@@ -122,16 +143,16 @@ __decorate([
     __param(0, (0, common_1.Headers)("authorization")),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:paramtypes", [Object, auth_dto_1.CreateTableDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "createTable", null);
 __decorate([
     (0, common_1.Patch)("tables/:id"),
     __param(0, (0, common_1.Headers)("authorization")),
-    __param(1, (0, common_1.Param)("id")),
+    __param(1, (0, common_1.Param)("id", common_1.ParseIntPipe)),
     __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:paramtypes", [Object, Number, auth_dto_1.UpdateTableDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "updateTable", null);
 __decorate([
@@ -146,24 +167,24 @@ __decorate([
     __param(0, (0, common_1.Headers)("authorization")),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:paramtypes", [Object, auth_dto_1.CreateMenuDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "createMenuItem", null);
 __decorate([
     (0, common_1.Patch)("menu/:id"),
     __param(0, (0, common_1.Headers)("authorization")),
-    __param(1, (0, common_1.Param)("id")),
+    __param(1, (0, common_1.Param)("id", common_1.ParseIntPipe)),
     __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:paramtypes", [Object, Number, auth_dto_1.UpdateMenuDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "updateMenuItem", null);
 __decorate([
     (0, common_1.Delete)("menu/:id"),
     __param(0, (0, common_1.Headers)("authorization")),
-    __param(1, (0, common_1.Param)("id")),
+    __param(1, (0, common_1.Param)("id", common_1.ParseIntPipe)),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [Object, Number]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "deleteMenuItem", null);
 __decorate([
@@ -176,11 +197,11 @@ __decorate([
 __decorate([
     (0, common_1.Patch)("orders/:orderId/items/:itemId"),
     __param(0, (0, common_1.Headers)("authorization")),
-    __param(1, (0, common_1.Param)("orderId")),
-    __param(2, (0, common_1.Param)("itemId")),
+    __param(1, (0, common_1.Param)("orderId", common_1.ParseIntPipe)),
+    __param(2, (0, common_1.Param)("itemId", common_1.ParseIntPipe)),
     __param(3, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, Object]),
+    __metadata("design:paramtypes", [Object, Number, Number, auth_dto_1.UpdateStatusDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "updateOrderItemStatus", null);
 __decorate([
@@ -195,24 +216,24 @@ __decorate([
     __param(0, (0, common_1.Headers)("authorization")),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:paramtypes", [Object, auth_dto_1.CreateDeviceDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "createDevice", null);
 __decorate([
     (0, common_1.Patch)("devices/:id"),
     __param(0, (0, common_1.Headers)("authorization")),
-    __param(1, (0, common_1.Param)("id")),
+    __param(1, (0, common_1.Param)("id", common_1.ParseIntPipe)),
     __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:paramtypes", [Object, Number, auth_dto_1.UpdateDeviceDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "updateDevice", null);
 __decorate([
     (0, common_1.Delete)("devices/:id"),
     __param(0, (0, common_1.Headers)("authorization")),
-    __param(1, (0, common_1.Param)("id")),
+    __param(1, (0, common_1.Param)("id", common_1.ParseIntPipe)),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [Object, Number]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "deleteDevice", null);
 __decorate([
@@ -227,7 +248,7 @@ __decorate([
     __param(0, (0, common_1.Headers)("authorization")),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:paramtypes", [Object, auth_dto_1.UpdateSettingsDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "updateSettings", null);
 __decorate([
@@ -245,6 +266,44 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "revokeSession", null);
+__decorate([
+    (0, common_1.Get)("subscriptions/history"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getSubscriptionHistory", null);
+__decorate([
+    (0, common_1.Post)("subscriptions/upgrade"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, auth_dto_1.UpgradePlanDto]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "upgradePlan", null);
+__decorate([
+    (0, common_1.Get)("reports"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getReports", null);
+__decorate([
+    (0, common_1.Get)("history"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getHistory", null);
+__decorate([
+    (0, common_1.Get)("subscriptions/calculate"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Query)("plan")),
+    __param(2, (0, common_1.Query)("months", common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Number]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "calculateUpgrade", null);
 exports.AdminController = AdminController = __decorate([
     (0, common_1.Controller)("admin"),
     __metadata("design:paramtypes", [auth_service_1.AuthService,

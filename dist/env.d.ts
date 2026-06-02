@@ -10,4 +10,11 @@ export declare const appEnv: {
     publicAppUrl: string;
     refreshTokenExpiresInDays: number;
     workspaceLabel: string;
+    smtp: {
+        host: string;
+        port: number;
+        user: string;
+        pass: string;
+        from: string;
+    };
 };

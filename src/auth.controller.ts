@@ -1,13 +1,28 @@
 import { Body, Controller, Delete, Get, Headers, Post, Req } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
+import { LoginDto, RefreshDto, RegisterDto, RequestOtpDto } from "./dto/auth.dto";
 import { AuthService } from "./auth.service";
 
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService) { }
+
+  @Post("request-otp")
+  @Throttle({ auth: { limit: 4, ttl: 60000 } })
+  async requestOtp(@Body() body: RequestOtpDto) {
+    return this.authService.requestOtp(body);
+  }
+
+  @Post("register")
+  @Throttle({ auth: { limit: 4, ttl: 60000 } })
+  async register(@Body() body: RegisterDto) {
+    return this.authService.register(body);
+  }
 
   @Post("login")
+  @Throttle({ auth: { limit: 10, ttl: 60000 } })
   async login(
-    @Body() body: { email: string; password: string },
+    @Body() body: LoginDto,
     @Req()
     request: {
       headers: Record<string, string | string[] | undefined>;
@@ -25,8 +40,9 @@ export class AuthController {
   }
 
   @Post("refresh")
+  @Throttle({ auth: { limit: 20, ttl: 60000 } })
   async refresh(
-    @Body() body: { refreshToken: string },
+    @Body() body: RefreshDto,
     @Req()
     request: {
       headers: Record<string, string | string[] | undefined>;

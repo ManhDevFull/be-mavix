@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
+import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AdminController } from "./admin.controller";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
@@ -7,16 +9,32 @@ import { HealthController } from "./health.controller";
 import { OrdersGateway } from "./orders.gateway";
 import { PublicController } from "./public.controller";
 import { RestaurantService } from "./restaurant.service";
-import { WorkspaceController } from "./workspace.controller";
+
+import { MailService } from "./mail.service";
 
 @Module({
+  imports: [
+    ThrottlerModule.forRoot([
+      { name: "default", ttl: 60000, limit: 300 },
+      { name: "auth", ttl: 60000, limit: 15 }
+    ])
+  ],
   controllers: [
     HealthController,
     PublicController,
     AuthController,
-    AdminController,
-    WorkspaceController
+    AdminController
   ],
-  providers: [DatabaseService, OrdersGateway, AuthService, RestaurantService]
+  providers: [
+    DatabaseService,
+    OrdersGateway,
+    AuthService,
+    RestaurantService,
+    MailService,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard
+    }
+  ]
 })
-export class AppModule {}
+export class AppModule { }

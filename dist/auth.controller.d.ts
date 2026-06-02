@@ -1,14 +1,14 @@
+import { LoginDto, RefreshDto, RegisterDto, RequestOtpDto } from "./dto/auth.dto";
 import { AuthService } from "./auth.service";
 export declare class AuthController {
     private readonly authService;
     constructor(authService: AuthService);
-    login(body: {
-        email: string;
-        password: string;
-    }, request: {
-        headers: Record<string, string | string[] | undefined>;
-        ip?: string;
-    }): Promise<{
+    requestOtp(body: RequestOtpDto): Promise<{
+        deliveryMode: "smtp";
+        ok: boolean;
+        message: string;
+    }>;
+    register(body: RegisterDto): Promise<{
         accessToken: string;
         refreshToken: string;
         expiresIn: string;
@@ -22,11 +22,10 @@ export declare class AuthController {
             id: number;
             name: string;
             slug: string;
+            plan: string;
         };
     }>;
-    refresh(body: {
-        refreshToken: string;
-    }, request: {
+    login(body: LoginDto, request: {
         headers: Record<string, string | string[] | undefined>;
         ip?: string;
     }): Promise<{
@@ -43,6 +42,27 @@ export declare class AuthController {
             id: number;
             name: string;
             slug: string;
+            plan: string;
+        };
+    }>;
+    refresh(body: RefreshDto, request: {
+        headers: Record<string, string | string[] | undefined>;
+        ip?: string;
+    }): Promise<{
+        accessToken: string;
+        refreshToken: string;
+        expiresIn: string;
+        user: {
+            id: string;
+            email: string;
+            fullName: string;
+            role: string;
+        };
+        restaurant: {
+            id: number;
+            name: string;
+            slug: string;
+            plan: string;
         };
     }>;
     getSessions(authorization?: string): Promise<{

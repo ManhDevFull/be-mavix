@@ -1,10 +1,12 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { Injectable, UnauthorizedException, BadRequestException } from "@nestjs/common";
 import { createHash, randomUUID } from "crypto";
 import { compare } from "bcryptjs";
 import * as jwt from "jsonwebtoken";
 import { SignOptions } from "jsonwebtoken";
 import { DatabaseService } from "./database.service";
 import { appEnv } from "./env";
+import { MailService } from "./mail.service";
+import { LoginDto, RefreshDto, RegisterDto, RequestOtpDto } from "./dto/auth.dto";
 
 type JwtPayload = {
   sub: string;
@@ -36,15 +38,190 @@ type SessionIssueInput = {
   fullName: string;
   restaurantName: string;
   restaurantSlug: string;
+  plan: string;
   userAgent?: string;
   ipAddress?: string;
 };
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly mailService: MailService
+  ) { }
 
-  async login(input: LoginInput) {
+  async requestOtp(input: RequestOtpDto) {
+    const email = input.email;
+    const cleanEmail = email.toLowerCase().trim();
+
+    const existingUser = await this.db.query<{ id: string }>(
+      `select id from users where lower(email) = lower($1) limit 1`,
+      [cleanEmail]
+    );
+
+    if (existingUser.rows.length > 0) {
+      throw new BadRequestException("Email này đã được đăng ký");
+    }
+
+    // 1. Check existing request
+    const existing = await this.db.query<{
+      code: string;
+      attempts: number;
+      last_sent_at: string;
+    }>(
+      `select code, attempts, last_sent_at from otp_requests where email = $1`,
+      [cleanEmail]
+    );
+
+    const now = new Date();
+
+    if (existing.rows.length > 0) {
+      const row = existing.rows[0];
+      const lastSent = new Date(row.last_sent_at);
+
+      // Check 1 minute cooldown
+      if (now.getTime() - lastSent.getTime() < 60000) {
+        throw new BadRequestException("Vui lòng đợi 1 phút trước khi gửi lại mã mới");
+      }
+
+      // Check max 5 attempts
+      if (row.attempts >= 5) {
+        throw new BadRequestException("Bạn đã vượt quá số lần yêu cầu mã OTP (tối đa 5 lần)");
+      }
+    }
+
+    // 2. Generate new OTP
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date();
+    expiresAt.setMinutes(expiresAt.getMinutes() + 5);
+
+    // 3. Upsert into DB
+    await this.db.query(
+      `insert into otp_requests (email, code, attempts, last_sent_at, expires_at)
+       values ($1, $2, 1, now(), $3)
+       on conflict (email) do update
+       set code = $2,
+           attempts = otp_requests.attempts + 1,
+           last_sent_at = now(),
+           expires_at = $3`,
+      [cleanEmail, code, expiresAt.toISOString()]
+    );
+
+    // 4. Send Email
+    const mailResult = await this.mailService.sendOtp(cleanEmail, code);
+
+    return {
+      ok: true,
+      message: "Mã OTP đã được gửi",
+      ...mailResult
+    };
+  }
+
+  async validateOtp(email: string, code: string) {
+    const cleanEmail = email.toLowerCase().trim();
+    const result = await this.db.query<{ code: string; expires_at: string }>(
+      `select code, expires_at from otp_requests where email = $1`,
+      [cleanEmail]
+    );
+
+    const row = result.rows[0];
+    if (!row) throw new BadRequestException("Không tìm thấy yêu cầu mã OTP");
+
+    if (new Date(row.expires_at) < new Date()) {
+      throw new BadRequestException("Mã OTP đã hết hạn");
+    }
+
+    if (row.code !== code) {
+      throw new BadRequestException("Mã OTP không chính xác");
+    }
+
+    // Success -> Delete OTP to prevent reuse
+    await this.db.query(`delete from otp_requests where email = $1`, [cleanEmail]);
+    return true;
+  }
+
+  async register(input: RegisterDto) {
+    // 1. Validate OTP
+    await this.validateOtp(input.email, input.otp);
+
+    const existingUser = await this.db.query<{ id: string }>(
+      `select id from users where lower(email) = lower($1) limit 1`,
+      [input.email.toLowerCase().trim()]
+    );
+
+    if (existingUser.rows.length > 0) {
+      throw new BadRequestException("Email này đã được đăng ký");
+    }
+
+    // 2. Hash Password
+    const { hash } = await import("bcryptjs");
+    const passwordHash = await hash(input.password, 10);
+
+    // 3. Create User
+    const userId = randomUUID();
+    await this.db.query(
+      `insert into users (id, email, password_hash, full_name, role)
+       values ($1, $2, $3, $4, 'owner')`,
+      [userId, input.email.toLowerCase().trim(), passwordHash, input.restaurantName]
+    );
+
+    // 4. Create Restaurant
+    const slug = this.slugify(input.restaurantName) + "-" + Math.floor(Math.random() * 1000);
+    const fullAddress = [input.address, input.city].filter(Boolean).join(", ");
+    const resResult = await this.db.query<{ id: number }>(
+      `insert into restaurants (owner_id, name, slug, address, phone, plan)
+       values ($1, $2, $3, $4, $5, 'free')
+       returning id`,
+      [userId, input.restaurantName, slug, fullAddress, input.phone]
+    );
+    const restaurantId = resResult.rows[0].id;
+
+    // 5. Create Profile
+    await this.db.query(
+      `insert into restaurant_profiles (restaurant_id, business_type)
+       values ($1, $2)`,
+      [restaurantId, input.businessType]
+    );
+
+    // 6. Issue Tokens (Auto-login)
+    const sessionId = randomUUID();
+    await this.db.query(
+      `insert into session_tokens (id, user_id, restaurant_id, refresh_token_hash, expires_at)
+       values ($1, $2, $3, '__pending__', now() + interval '7 days')`,
+      [sessionId, userId, restaurantId]
+    );
+
+    const response = await this.issueTokens({
+      sessionId,
+      userId,
+      restaurantId,
+      email: input.email,
+      role: 'owner',
+      fullName: input.restaurantName,
+      restaurantName: input.restaurantName,
+      restaurantSlug: slug,
+      plan: 'free'
+    });
+
+    await this.db.query(
+      `insert into activity_logs (restaurant_id, user_id, action, description)
+       values ($1, $2, 'register', 'Đăng ký tài khoản và khởi tạo nhà hàng mới')`,
+      [restaurantId, userId]
+    );
+
+    return response;
+  }
+
+  private slugify(str: string) {
+    return str
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, "")
+      .replace(/[\s_-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  async login(input: LoginDto & { userAgent?: string; ipAddress?: string }) {
     const userResult = await this.db.query<{
       id: string;
       email: string;
@@ -54,6 +231,7 @@ export class AuthService {
       restaurant_id: number;
       restaurant_name: string;
       restaurant_slug: string;
+      plan: string;
     }>(
       `select u.id,
               u.email,
@@ -62,7 +240,8 @@ export class AuthService {
               u.role,
               r.id as restaurant_id,
               r.name as restaurant_name,
-              r.slug as restaurant_slug
+              r.slug as restaurant_slug,
+              r.plan
        from users u
        join restaurants r on r.owner_id = u.id
        where lower(u.email) = lower($1)
@@ -111,6 +290,12 @@ export class AuthService {
       ]
     );
 
+    await this.db.query(
+      `insert into activity_logs (restaurant_id, user_id, action, description, metadata)
+       values ($1, $2, 'login', 'Đăng nhập vào hệ thống quản trị', $3)`,
+      [user.restaurant_id, user.id, JSON.stringify({ ip: input.ipAddress, ua: input.userAgent })]
+    );
+
     return this.issueTokens({
       sessionId,
       userId: user.id,
@@ -120,12 +305,13 @@ export class AuthService {
       fullName: user.full_name,
       restaurantName: user.restaurant_name,
       restaurantSlug: user.restaurant_slug,
+      plan: user.plan || "free",
       userAgent: input.userAgent,
       ipAddress: input.ipAddress
     });
   }
 
-  async refresh(input: RefreshInput) {
+  async refresh(input: RefreshDto & { userAgent?: string; ipAddress?: string }) {
     const payload = this.verifyRefreshToken(input.refreshToken);
     const hashed = this.hashToken(input.refreshToken);
 
@@ -138,6 +324,7 @@ export class AuthService {
       role: string;
       restaurant_name: string;
       restaurant_slug: string;
+      plan: string;
       expires_at: string;
       revoked_at: string | null;
     }>(
@@ -149,6 +336,7 @@ export class AuthService {
               u.role,
               r.name as restaurant_name,
               r.slug as restaurant_slug,
+              r.plan,
               st.expires_at,
               st.revoked_at
        from session_tokens st
@@ -175,6 +363,7 @@ export class AuthService {
       fullName: session.full_name,
       restaurantName: session.restaurant_name,
       restaurantSlug: session.restaurant_slug,
+      plan: session.plan || "free",
       userAgent: input.userAgent,
       ipAddress: input.ipAddress
     });
@@ -204,6 +393,7 @@ export class AuthService {
       restaurant_id: number;
       restaurant_name: string;
       restaurant_slug: string;
+      plan: string;
     }>(
       `select st.id,
               st.revoked_at,
@@ -213,7 +403,8 @@ export class AuthService {
               u.role,
               r.id as restaurant_id,
               r.name as restaurant_name,
-              r.slug as restaurant_slug
+              r.slug as restaurant_slug,
+              r.plan
        from session_tokens st
        join users u on u.id = st.user_id
        join restaurants r on r.id = st.restaurant_id
@@ -237,7 +428,8 @@ export class AuthService {
       role: session.role,
       restaurantId: session.restaurant_id,
       restaurantName: session.restaurant_name,
-      restaurantSlug: session.restaurant_slug
+      restaurantSlug: session.restaurant_slug,
+      plan: session.plan || "free"
     };
   }
 
@@ -345,7 +537,8 @@ export class AuthService {
       restaurant: {
         id: input.restaurantId,
         name: input.restaurantName,
-        slug: input.restaurantSlug
+        slug: input.restaurantSlug,
+        plan: input.plan
       }
     };
   }

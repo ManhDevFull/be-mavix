@@ -8,6 +8,8 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppModule = void 0;
 const common_1 = require("@nestjs/common");
+const core_1 = require("@nestjs/core");
+const throttler_1 = require("@nestjs/throttler");
 const admin_controller_1 = require("./admin.controller");
 const auth_controller_1 = require("./auth.controller");
 const auth_service_1 = require("./auth.service");
@@ -16,20 +18,35 @@ const health_controller_1 = require("./health.controller");
 const orders_gateway_1 = require("./orders.gateway");
 const public_controller_1 = require("./public.controller");
 const restaurant_service_1 = require("./restaurant.service");
-const workspace_controller_1 = require("./workspace.controller");
+const mail_service_1 = require("./mail.service");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
+        imports: [
+            throttler_1.ThrottlerModule.forRoot([
+                { name: "default", ttl: 60000, limit: 300 },
+                { name: "auth", ttl: 60000, limit: 15 }
+            ])
+        ],
         controllers: [
             health_controller_1.HealthController,
             public_controller_1.PublicController,
             auth_controller_1.AuthController,
-            admin_controller_1.AdminController,
-            workspace_controller_1.WorkspaceController
+            admin_controller_1.AdminController
         ],
-        providers: [database_service_1.DatabaseService, orders_gateway_1.OrdersGateway, auth_service_1.AuthService, restaurant_service_1.RestaurantService]
+        providers: [
+            database_service_1.DatabaseService,
+            orders_gateway_1.OrdersGateway,
+            auth_service_1.AuthService,
+            restaurant_service_1.RestaurantService,
+            mail_service_1.MailService,
+            {
+                provide: core_1.APP_GUARD,
+                useClass: throttler_1.ThrottlerGuard
+            }
+        ]
     })
 ], AppModule);
 //# sourceMappingURL=app.module.js.map

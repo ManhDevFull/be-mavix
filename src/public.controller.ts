@@ -1,4 +1,6 @@
 import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
+import { CreatePublicOrderDto } from "./dto/auth.dto";
 import { RestaurantService } from "./restaurant.service";
 
 @Controller("public")
@@ -19,20 +21,12 @@ export class PublicController {
   }
 
   @Post("restaurants/:slug/tables/:tableCode/orders")
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   async createPublicOrder(
     @Param("slug") slug: string,
     @Param("tableCode") tableCode: string,
-    @Body()
-    body: {
-      customerNote?: string;
-      items: Array<{
-        menuItemId: number;
-        quantity: number;
-        note?: string;
-      }>;
-    }
+    @Body() body: CreatePublicOrderDto
   ) {
     return this.restaurantService.createPublicOrder(slug, tableCode, body);
   }
 }
-

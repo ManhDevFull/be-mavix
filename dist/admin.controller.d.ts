@@ -1,3 +1,4 @@
+import { CreateDeviceDto, CreateMenuDto, CreateTableDto, UpdateDeviceDto, UpdateMenuDto, UpdateSettingsDto, UpdateStatusDto, UpdateTableDto, UpgradePlanDto } from "./dto/auth.dto";
 import { AuthService } from "./auth.service";
 import { RestaurantService } from "./restaurant.service";
 export declare class AdminController {
@@ -13,163 +14,74 @@ export declare class AdminController {
         restaurantId: number;
         restaurantName: string;
         restaurantSlug: string;
+        plan: string;
     }>;
     getOverview(authorization?: string): Promise<{
         stats: {
             activeTables: number;
             totalTables: number;
-            pendingOrders: number;
-            todayRevenue: number;
         };
-        revenueChart: {
-            label: string;
-            value: number;
-        }[];
         orders: {
-            orderId: number;
-            tableId: number;
-            tableCode: string;
-            displayName: string;
-            orderStatus: string;
+            orderId: any;
+            tableCode: any;
+            displayName: any;
             total: number;
-            customerNote: string | null;
-            createdAt: string;
-            items: {
-                id: number;
-                itemName: string;
-                quantity: number;
-                unitPrice: number;
-                status: string;
-                note: string | null;
-            }[];
+            items: any;
         }[];
         tables: {
-            id: number;
-            tableCode: string;
-            displayName: string;
-            seats: number;
-            status: string;
-            updatedAt: string;
+            id: any;
+            tableCode: any;
+            displayName: any;
+            seats: any;
+            status: any;
         }[];
     }>;
     getTables(authorization?: string): Promise<{
-        id: number;
-        tableCode: string;
-        displayName: string;
-        seats: number;
-        status: string;
-        updatedAt: string;
+        id: any;
+        tableCode: any;
+        displayName: any;
+        seats: any;
+        status: any;
     }[]>;
-    createTable(authorization: string | undefined, body: {
-        tableCode: string;
-        displayName: string;
-        seats: number;
-    }): Promise<{
-        id: number;
-        table_code: string;
-        display_name: string;
-        seats: number;
-        status: string;
-    }>;
-    updateTable(authorization: string | undefined, id: string, body: {
-        status?: string;
-        displayName?: string;
-        seats?: number;
-    }): Promise<{
+    createTable(authorization: string | undefined, body: CreateTableDto): Promise<import("pg").QueryResultRow>;
+    updateTable(authorization: string | undefined, id: number, body: UpdateTableDto): Promise<{
         ok: boolean;
     }>;
     getMenu(authorization?: string): Promise<{
-        categories: {
-            id: number;
-            name: string;
-            sortOrder: number;
-        }[];
+        categories: import("pg").QueryResultRow[];
         items: {
-            id: number;
-            categoryId: number;
-            name: string;
-            description: string | null;
             price: number;
-            isAvailable: boolean;
         }[];
     }>;
-    createMenuItem(authorization: string | undefined, body: {
-        categoryId: number;
-        name: string;
-        description?: string;
-        price: number;
-        isAvailable: boolean;
-    }): Promise<{
+    createMenuItem(authorization: string | undefined, body: CreateMenuDto): Promise<{
         id: any;
     }>;
-    updateMenuItem(authorization: string | undefined, id: string, body: {
-        categoryId?: number;
-        name?: string;
-        description?: string;
-        price?: number;
-        isAvailable?: boolean;
-    }): Promise<{
+    updateMenuItem(authorization: string | undefined, id: number, body: UpdateMenuDto): Promise<{
         ok: boolean;
     }>;
-    deleteMenuItem(authorization: string | undefined, id: string): Promise<{
+    deleteMenuItem(authorization: string | undefined, id: number): Promise<{
         ok: boolean;
     }>;
     getOrders(authorization?: string): Promise<{
-        orderId: number;
-        tableId: number;
-        tableCode: string;
-        displayName: string;
-        orderStatus: string;
+        orderId: any;
+        tableCode: any;
+        displayName: any;
         total: number;
-        customerNote: string | null;
-        createdAt: string;
-        items: {
-            id: number;
-            itemName: string;
-            quantity: number;
-            unitPrice: number;
-            status: string;
-            note: string | null;
-        }[];
+        items: any;
     }[]>;
-    updateOrderItemStatus(authorization: string | undefined, orderId: string, itemId: string, body: {
-        status: string;
-    }): Promise<{
+    updateOrderItemStatus(authorization: string | undefined, orderId: number, itemId: number, body: UpdateStatusDto): Promise<{
         ok: boolean;
-        alreadyServed: boolean;
-    } | {
-        ok: boolean;
-        alreadyServed?: undefined;
     }>;
     getDevices(authorization?: string): Promise<{
-        id: number;
-        deviceCode: string;
-        deviceName: string;
-        deviceType: string;
-        status: string;
         batteryPercent: number;
-        tableCode: string | null;
-        lastSeenAt: string | null;
     }[]>;
-    createDevice(authorization: string | undefined, body: {
-        deviceCode: string;
-        deviceName: string;
-        deviceType: string;
-        tableId?: number | null;
-        batteryPercent?: number;
-    }): Promise<{
+    createDevice(authorization: string | undefined, body: CreateDeviceDto): Promise<{
         ok: boolean;
     }>;
-    updateDevice(authorization: string | undefined, id: string, body: {
-        deviceName?: string;
-        deviceType?: string;
-        status?: string;
-        tableId?: number | null;
-        batteryPercent?: number;
-    }): Promise<{
+    updateDevice(authorization: string | undefined, id: number, body: UpdateDeviceDto): Promise<{
         ok: boolean;
     }>;
-    deleteDevice(authorization: string | undefined, id: string): Promise<{
+    deleteDevice(authorization: string | undefined, id: number): Promise<{
         ok: boolean;
     }>;
     getSettings(authorization?: string): Promise<{
@@ -178,26 +90,22 @@ export declare class AdminController {
         slug: string;
         address: string | null;
         phone: string | null;
+        plan: string;
+        planExpiresAt: string | null;
         qrBankName: string | null;
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
         publicMenuUrl: string;
     }>;
-    updateSettings(authorization: string | undefined, body: {
-        name?: string;
-        address?: string;
-        phone?: string;
-        qrBankName?: string;
-        qrBankAccountName?: string;
-        qrBankAccountNumber?: string;
-        qrPaymentPrefix?: string;
-    }): Promise<{
+    updateSettings(authorization: string | undefined, body: UpdateSettingsDto): Promise<{
         id: number;
         name: string;
         slug: string;
         address: string | null;
         phone: string | null;
+        plan: string;
+        planExpiresAt: string | null;
         qrBankName: string | null;
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
@@ -219,5 +127,49 @@ export declare class AdminController {
     }>;
     revokeSession(authorization: string | undefined, id: string): Promise<{
         ok: boolean;
+    }>;
+    getSubscriptionHistory(authorization?: string): Promise<{
+        id: string;
+        planName: string;
+        startDate: string;
+        endDate: string;
+        price: string;
+        status: string;
+        type: string;
+    }[]>;
+    upgradePlan(authorization: string | undefined, body: UpgradePlanDto): Promise<{
+        ok: boolean;
+        plan: string;
+        expiresAt: string;
+    }>;
+    getReports(authorization?: string): Promise<{
+        dailyRevenue: {
+            total: number;
+            count: number;
+            date: string;
+        }[];
+        topItems: {
+            totalQuantity: number;
+            name: string;
+            total_quantity: number;
+        }[];
+    }>;
+    getHistory(authorization?: string): Promise<{
+        id: number;
+        action: string;
+        description: string;
+        created_at: string;
+        full_name: string;
+    }[]>;
+    calculateUpgrade(authorization: string | undefined, plan: string, months: number): Promise<{
+        currentPlan: string;
+        targetPlan: string;
+        remainingMonths: number;
+        remainingValue: number;
+        totalNewCost: number;
+        amountToPay: number;
+        isUpgrade: boolean;
+        startsAt: string;
+        expiresAt: string;
     }>;
 }

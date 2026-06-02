@@ -1,3 +1,4 @@
+import { CreatePublicOrderDto } from "./dto/auth.dto";
 import { RestaurantService } from "./restaurant.service";
 export declare class PublicController {
     private readonly restaurantService;
@@ -7,12 +8,7 @@ export declare class PublicController {
             id: number;
             name: string;
             slug: string;
-            address: string | null;
-            phone: string | null;
-            qrBankName: string | null;
-            qrBankAccountName: string | null;
-            qrBankAccountNumber: string | null;
-            qrPaymentPrefix: string | null;
+            plan: string | null;
         };
         tables: {
             table_code: string;
@@ -22,19 +18,20 @@ export declare class PublicController {
     }>;
     getTableMenu(slug: string, tableCode: string): Promise<{
         restaurant: {
-            slug: string;
-            name: string;
-            address: string | null;
-            phone: string | null;
-            qrBankName: string | null;
-            qrBankAccountName: string | null;
-            qrBankAccountNumber: string | null;
-            qrPaymentPrefix: string | null;
+            slug: any;
+            name: any;
+            address: any;
+            phone: any;
+            plan: any;
+            qrBankName: any;
+            qrBankAccountName: any;
+            qrBankAccountNumber: any;
+            qrPaymentPrefix: any;
         };
         table: {
-            code: string;
-            displayName: string;
-            status: string;
+            code: any;
+            displayName: any;
+            status: any;
         };
         items: {
             id: number;
@@ -47,21 +44,13 @@ export declare class PublicController {
             isAvailable: boolean;
         }[];
     }>;
-    createPublicOrder(slug: string, tableCode: string, body: {
-        customerNote?: string;
-        items: Array<{
-            menuItemId: number;
-            quantity: number;
-            note?: string;
-        }>;
-    }): Promise<{
+    createPublicOrder(slug: string, tableCode: string, body: CreatePublicOrderDto): Promise<{
         id: number;
-        tableCode: string;
         total: number;
         payment: {
-            bankName: string | null;
-            accountName: string | null;
-            accountNumber: string | null;
+            bankName: any;
+            accountName: any;
+            accountNumber: any;
             transferContent: string;
         };
     }>;

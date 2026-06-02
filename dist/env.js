@@ -18,7 +18,11 @@ function loadEnvFile(filePath) {
             continue;
         }
         const key = trimmed.slice(0, separatorIndex).trim();
-        const value = trimmed.slice(separatorIndex + 1).trim();
+        let value = trimmed.slice(separatorIndex + 1).trim();
+        if ((value.startsWith('"') && value.endsWith('"')) ||
+            (value.startsWith("'") && value.endsWith("'"))) {
+            value = value.slice(1, -1);
+        }
         if (!process.env[key]) {
             process.env[key] = value;
         }
@@ -51,6 +55,13 @@ exports.appEnv = {
     jwtRefreshSecret: requireEnv("JWT_REFRESH_SECRET"),
     publicAppUrl: requireEnv("PUBLIC_APP_URL"),
     refreshTokenExpiresInDays: requireNumberEnv("REFRESH_TOKEN_EXPIRES_IN_DAYS"),
-    workspaceLabel: requireEnv("WORKSPACE_LABEL")
+    workspaceLabel: requireEnv("WORKSPACE_LABEL"),
+    smtp: {
+        host: requireEnv("SMTP_HOST"),
+        port: requireNumberEnv("SMTP_PORT"),
+        user: requireEnv("SMTP_USER"),
+        pass: requireEnv("SMTP_PASS"),
+        from: requireEnv("SMTP_FROM")
+    }
 };
 //# sourceMappingURL=env.js.map

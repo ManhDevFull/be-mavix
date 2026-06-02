@@ -1,19 +1,17 @@
 import { DatabaseService } from "./database.service";
-type LoginInput = {
-    email: string;
-    password: string;
-    userAgent?: string;
-    ipAddress?: string;
-};
-type RefreshInput = {
-    refreshToken: string;
-    userAgent?: string;
-    ipAddress?: string;
-};
+import { MailService } from "./mail.service";
+import { LoginDto, RefreshDto, RegisterDto, RequestOtpDto } from "./dto/auth.dto";
 export declare class AuthService {
     private readonly db;
-    constructor(db: DatabaseService);
-    login(input: LoginInput): Promise<{
+    private readonly mailService;
+    constructor(db: DatabaseService, mailService: MailService);
+    requestOtp(input: RequestOtpDto): Promise<{
+        deliveryMode: "smtp";
+        ok: boolean;
+        message: string;
+    }>;
+    validateOtp(email: string, code: string): Promise<boolean>;
+    register(input: RegisterDto): Promise<{
         accessToken: string;
         refreshToken: string;
         expiresIn: string;
@@ -27,9 +25,14 @@ export declare class AuthService {
             id: number;
             name: string;
             slug: string;
+            plan: string;
         };
     }>;
-    refresh(input: RefreshInput): Promise<{
+    private slugify;
+    login(input: LoginDto & {
+        userAgent?: string;
+        ipAddress?: string;
+    }): Promise<{
         accessToken: string;
         refreshToken: string;
         expiresIn: string;
@@ -43,6 +46,27 @@ export declare class AuthService {
             id: number;
             name: string;
             slug: string;
+            plan: string;
+        };
+    }>;
+    refresh(input: RefreshDto & {
+        userAgent?: string;
+        ipAddress?: string;
+    }): Promise<{
+        accessToken: string;
+        refreshToken: string;
+        expiresIn: string;
+        user: {
+            id: string;
+            email: string;
+            fullName: string;
+            role: string;
+        };
+        restaurant: {
+            id: number;
+            name: string;
+            slug: string;
+            plan: string;
         };
     }>;
     requireUser(authorization?: string): Promise<{
@@ -54,6 +78,7 @@ export declare class AuthService {
         restaurantId: number;
         restaurantName: string;
         restaurantSlug: string;
+        plan: string;
     }>;
     listSessions(authorization?: string): Promise<{
         currentSessionId: string;
@@ -79,4 +104,3 @@ export declare class AuthService {
     private hashToken;
     private resolveDeviceName;
 }
-export {};

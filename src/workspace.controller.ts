@@ -37,7 +37,7 @@ export class WorkspaceController {
   async createTable(
     @Body() body: { tableCode: string; displayName: string; seats: number }
   ) {
-    return this.restaurantService.createTable(await this.getRestaurantId(), body);
+    return this.restaurantService.createTable(await this.getRestaurantId(), null, body);
   }
 
   @Patch("tables/:id")

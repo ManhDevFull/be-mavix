@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, Headers, Param, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, Param, ParseIntPipe, Patch, Post, Query } from "@nestjs/common";
+import {
+  CreateDeviceDto,
+  CreateMenuDto,
+  CreateTableDto,
+  UpdateDeviceDto,
+  UpdateMenuDto,
+  UpdateSettingsDto,
+  UpdateStatusDto,
+  UpdateTableDto,
+  UpgradePlanDto
+} from "./dto/auth.dto";
 import { AuthService } from "./auth.service";
 import { RestaurantService } from "./restaurant.service";
 
@@ -7,7 +18,7 @@ export class AdminController {
   constructor(
     private readonly authService: AuthService,
     private readonly restaurantService: RestaurantService
-  ) {}
+  ) { }
 
   @Get("me")
   async me(@Headers("authorization") authorization?: string) {
@@ -29,20 +40,20 @@ export class AdminController {
   @Post("tables")
   async createTable(
     @Headers("authorization") authorization: string | undefined,
-    @Body() body: { tableCode: string; displayName: string; seats: number }
+    @Body() body: CreateTableDto
   ) {
     const current = await this.authService.requireUser(authorization);
-    return this.restaurantService.createTable(current.restaurantId, body);
+    return this.restaurantService.createTable(current.restaurantId, current.userId, body);
   }
 
   @Patch("tables/:id")
   async updateTable(
     @Headers("authorization") authorization: string | undefined,
-    @Param("id") id: string,
-    @Body() body: { status?: string; displayName?: string; seats?: number }
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: UpdateTableDto
   ) {
     const current = await this.authService.requireUser(authorization);
-    return this.restaurantService.updateTable(current.restaurantId, Number(id), body);
+    return this.restaurantService.updateTable(current.restaurantId, id, body);
   }
 
   @Get("menu")
@@ -54,14 +65,7 @@ export class AdminController {
   @Post("menu")
   async createMenuItem(
     @Headers("authorization") authorization: string | undefined,
-    @Body()
-    body: {
-      categoryId: number;
-      name: string;
-      description?: string;
-      price: number;
-      isAvailable: boolean;
-    }
+    @Body() body: CreateMenuDto
   ) {
     const current = await this.authService.requireUser(authorization);
     return this.restaurantService.createMenuItem(current.restaurantId, body);
@@ -70,27 +74,20 @@ export class AdminController {
   @Patch("menu/:id")
   async updateMenuItem(
     @Headers("authorization") authorization: string | undefined,
-    @Param("id") id: string,
-    @Body()
-    body: {
-      categoryId?: number;
-      name?: string;
-      description?: string;
-      price?: number;
-      isAvailable?: boolean;
-    }
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: UpdateMenuDto
   ) {
     const current = await this.authService.requireUser(authorization);
-    return this.restaurantService.updateMenuItem(current.restaurantId, Number(id), body);
+    return this.restaurantService.updateMenuItem(current.restaurantId, id, body);
   }
 
   @Delete("menu/:id")
   async deleteMenuItem(
     @Headers("authorization") authorization: string | undefined,
-    @Param("id") id: string
+    @Param("id", ParseIntPipe) id: number
   ) {
     const current = await this.authService.requireUser(authorization);
-    return this.restaurantService.deleteMenuItem(current.restaurantId, Number(id));
+    return this.restaurantService.deleteMenuItem(current.restaurantId, id);
   }
 
   @Get("orders")
@@ -102,15 +99,15 @@ export class AdminController {
   @Patch("orders/:orderId/items/:itemId")
   async updateOrderItemStatus(
     @Headers("authorization") authorization: string | undefined,
-    @Param("orderId") orderId: string,
-    @Param("itemId") itemId: string,
-    @Body() body: { status: string }
+    @Param("orderId", ParseIntPipe) orderId: number,
+    @Param("itemId", ParseIntPipe) itemId: number,
+    @Body() body: UpdateStatusDto
   ) {
     const current = await this.authService.requireUser(authorization);
     return this.restaurantService.updateOrderItemStatus(
       current.restaurantId,
-      Number(orderId),
-      Number(itemId),
+      orderId,
+      itemId,
       body.status
     );
   }
@@ -124,14 +121,7 @@ export class AdminController {
   @Post("devices")
   async createDevice(
     @Headers("authorization") authorization: string | undefined,
-    @Body()
-    body: {
-      deviceCode: string;
-      deviceName: string;
-      deviceType: string;
-      tableId?: number | null;
-      batteryPercent?: number;
-    }
+    @Body() body: CreateDeviceDto
   ) {
     const current = await this.authService.requireUser(authorization);
     return this.restaurantService.createDevice(current.restaurantId, body);
@@ -140,27 +130,20 @@ export class AdminController {
   @Patch("devices/:id")
   async updateDevice(
     @Headers("authorization") authorization: string | undefined,
-    @Param("id") id: string,
-    @Body()
-    body: {
-      deviceName?: string;
-      deviceType?: string;
-      status?: string;
-      tableId?: number | null;
-      batteryPercent?: number;
-    }
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: UpdateDeviceDto
   ) {
     const current = await this.authService.requireUser(authorization);
-    return this.restaurantService.updateDevice(current.restaurantId, Number(id), body);
+    return this.restaurantService.updateDevice(current.restaurantId, id, body);
   }
 
   @Delete("devices/:id")
   async deleteDevice(
     @Headers("authorization") authorization: string | undefined,
-    @Param("id") id: string
+    @Param("id", ParseIntPipe) id: number
   ) {
     const current = await this.authService.requireUser(authorization);
-    return this.restaurantService.deleteDevice(current.restaurantId, Number(id));
+    return this.restaurantService.deleteDevice(current.restaurantId, id);
   }
 
   @Get("settings")
@@ -172,16 +155,7 @@ export class AdminController {
   @Patch("settings")
   async updateSettings(
     @Headers("authorization") authorization: string | undefined,
-    @Body()
-    body: {
-      name?: string;
-      address?: string;
-      phone?: string;
-      qrBankName?: string;
-      qrBankAccountName?: string;
-      qrBankAccountNumber?: string;
-      qrPaymentPrefix?: string;
-    }
+    @Body() body: UpdateSettingsDto
   ) {
     const current = await this.authService.requireUser(authorization);
     return this.restaurantService.updateRestaurantSettings(current.restaurantId, body);
@@ -198,5 +172,42 @@ export class AdminController {
     @Param("id") id: string
   ) {
     return this.authService.revokeSession(authorization, id);
+  }
+
+  @Get("subscriptions/history")
+  async getSubscriptionHistory(@Headers("authorization") authorization?: string) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.getSubscriptionHistory(current.restaurantId);
+  }
+
+  @Post("subscriptions/upgrade")
+  async upgradePlan(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: UpgradePlanDto
+  ) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.upgradePlan(current.restaurantId, body);
+  }
+
+  @Get("reports")
+  async getReports(@Headers("authorization") authorization?: string) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.getAdminReports(current.restaurantId);
+  }
+
+  @Get("history")
+  async getHistory(@Headers("authorization") authorization?: string) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.getActivityHistory(current.restaurantId);
+  }
+
+  @Get("subscriptions/calculate")
+  async calculateUpgrade(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("plan") plan: string,
+    @Query("months", ParseIntPipe) months: number
+  ) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.calculateUpgrade(current.restaurantId, plan, months);
   }
 }

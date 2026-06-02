@@ -33,7 +33,7 @@ let WorkspaceController = class WorkspaceController {
         return this.restaurantService.getTables(await this.getRestaurantId());
     }
     async createTable(body) {
-        return this.restaurantService.createTable(await this.getRestaurantId(), body);
+        return this.restaurantService.createTable(await this.getRestaurantId(), null, body);
     }
     async updateTable(id, body) {
         return this.restaurantService.updateTable(await this.getRestaurantId(), Number(id), body);
