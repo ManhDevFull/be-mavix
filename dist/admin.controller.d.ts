@@ -55,7 +55,11 @@ export declare class AdminController {
     }>;
     getMenu(authorization?: string): Promise<{
         items: {
+            id: any;
+            name: any;
+            description: any;
             price: number;
+            isAvailable: boolean;
         }[];
     }>;
     createMenuItem(authorization: string | undefined, body: CreateMenuDto): Promise<{

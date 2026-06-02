@@ -55,7 +55,11 @@ export declare class WorkspaceController {
     }>;
     menu(): Promise<{
         items: {
+            id: any;
+            name: any;
+            description: any;
             price: number;
+            isAvailable: boolean;
         }[];
     }>;
     createMenu(body: {

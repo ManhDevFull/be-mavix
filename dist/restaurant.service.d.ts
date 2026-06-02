@@ -167,7 +167,11 @@ export declare class RestaurantService {
     }>;
     getAdminMenu(restaurantId: number): Promise<{
         items: {
+            id: any;
+            name: any;
+            description: any;
             price: number;
+            isAvailable: boolean;
         }[];
     }>;
     createMenuItem(restaurantId: number, body: any): Promise<{

@@ -270,8 +270,11 @@ let RestaurantService = class RestaurantService {
         const items = await this.db.query(`select * from menu_items where restaurant_id = $1 order by id desc`, [restaurantId]);
         return {
             items: items.rows.map(i => ({
-                ...i,
-                price: Number(i.price)
+                id: i.id,
+                name: i.name,
+                description: i.description,
+                price: Number(i.price),
+                isAvailable: !!i.is_available
             }))
         };
     }
