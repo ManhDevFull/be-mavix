@@ -15,7 +15,7 @@ const auth_controller_1 = require("./auth.controller");
 const auth_service_1 = require("./auth.service");
 const database_service_1 = require("./database.service");
 const health_controller_1 = require("./health.controller");
-const orders_gateway_1 = require("./orders.gateway");
+const socket_gateway_1 = require("./socket.gateway");
 const public_controller_1 = require("./public.controller");
 const restaurant_service_1 = require("./restaurant.service");
 const mail_service_1 = require("./mail.service");
@@ -38,7 +38,7 @@ exports.AppModule = AppModule = __decorate([
         ],
         providers: [
             database_service_1.DatabaseService,
-            orders_gateway_1.OrdersGateway,
+            socket_gateway_1.SocketGateway,
             auth_service_1.AuthService,
             restaurant_service_1.RestaurantService,
             mail_service_1.MailService,

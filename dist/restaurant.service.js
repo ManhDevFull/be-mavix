@@ -13,7 +13,7 @@ exports.RestaurantService = void 0;
 const common_1 = require("@nestjs/common");
 const database_service_1 = require("./database.service");
 const env_1 = require("./env");
-const orders_gateway_1 = require("./orders.gateway");
+const socket_gateway_1 = require("./socket.gateway");
 const PLAN_LEVELS = {
     'free': 0,
     'plus': 1,
@@ -200,9 +200,8 @@ let RestaurantService = class RestaurantService {
             await this.db.query(`insert into order_items (order_id, menu_item_id, item_name, quantity, unit_price, status, note) values ($1, $2, $3, $4, $5, 'pending', $6)`, [orderResult.rows[0].id, item.menuItemId, item.name, item.quantity, item.price, item.note ?? null]);
         }
         await this.db.query(`update restaurant_tables set status = 'occupied' where id = $1`, [table.tableId]);
-        this.gateway.emitOrderCreated({
+        this.gateway.emitToRestaurant(table.restaurantId, "new_order", {
             orderId: orderResult.rows[0].id,
-            restaurantSlug: table.restaurantSlug,
             tableCode: table.tableCode,
             displayName: table.displayName,
             total: subtotal
@@ -222,15 +221,19 @@ let RestaurantService = class RestaurantService {
         const stats = await this.db.query(`select 
         (select count(*) from restaurant_tables where restaurant_id = $1 and status <> 'available') as active_tables,
         (select count(*) from restaurant_tables where restaurant_id = $1) as total_tables,
-        (select coalesce(sum(total), 0) from orders where restaurant_id = $1 and status = 'paid' and created_at >= date_trunc('day', now())) as today_revenue,
+        (select coalesce(sum(total), 0) from orders where restaurant_id = $1 and status = 'paid' and (created_at at time zone 'Asia/Ho_Chi_Minh') >= date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh')) as today_revenue,
         (select count(*) from orders where restaurant_id = $1 and status = 'pending') as pending_orders`, [restaurantId]);
-        const revenueByHour = await this.db.query(`select extract(hour from h) as hour, coalesce(sum(o.total), 0) as total
-     from generate_series(date_trunc('hour', now()) - interval '11 hours', date_trunc('hour', now()), interval '1 hour') h
-     left join orders o on date_trunc('hour', o.created_at) = h 
-         and o.restaurant_id = $1 
-         and o.status = 'paid'
-     group by h
-     order by h asc`, [restaurantId]);
+        const revenueByHour = await this.db.query(`select extract(hour from (h at time zone 'Asia/Ho_Chi_Minh')) as hour, coalesce(sum(o.total), 0) as total
+       from generate_series(
+         date_trunc('hour', now() at time zone 'Asia/Ho_Chi_Minh') - interval '11 hours',
+         date_trunc('hour', now() at time zone 'Asia/Ho_Chi_Minh'),
+         interval '1 hour'
+       ) h
+       left join orders o on date_trunc('hour', o.created_at at time zone 'Asia/Ho_Chi_Minh') = h 
+           and o.restaurant_id = $1 
+           and o.status = 'paid'
+       group by h
+       order by h asc`, [restaurantId]);
         const row = stats.rows[0];
         return {
             stats: {
@@ -315,6 +318,11 @@ let RestaurantService = class RestaurantService {
         if (result.rowCount === 0) {
             throw new common_1.NotFoundException("Không tìm thấy món ăn trong đơn hàng này");
         }
+        this.gateway.emitToRestaurant(restaurantId, "order_updated", {
+            orderId,
+            itemId,
+            status
+        });
         return { ok: true };
     }
     async getDevices(restaurantId) {
@@ -455,6 +463,6 @@ exports.RestaurantService = RestaurantService;
 exports.RestaurantService = RestaurantService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [database_service_1.DatabaseService,
-        orders_gateway_1.OrdersGateway])
+        socket_gateway_1.SocketGateway])
 ], RestaurantService);
 //# sourceMappingURL=restaurant.service.js.map

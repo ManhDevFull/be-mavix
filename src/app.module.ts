@@ -6,7 +6,7 @@ import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { DatabaseService } from "./database.service";
 import { HealthController } from "./health.controller";
-import { OrdersGateway } from "./orders.gateway";
+import { SocketGateway } from "./socket.gateway";
 import { PublicController } from "./public.controller";
 import { RestaurantService } from "./restaurant.service";
 
@@ -27,7 +27,7 @@ import { MailService } from "./mail.service";
   ],
   providers: [
     DatabaseService,
-    OrdersGateway,
+    SocketGateway,
     AuthService,
     RestaurantService,
     MailService,

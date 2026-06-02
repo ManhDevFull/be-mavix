@@ -1,9 +1,9 @@
 import { DatabaseService } from "./database.service";
-import { OrdersGateway } from "./orders.gateway";
+import { SocketGateway } from "./socket.gateway";
 export declare class RestaurantService {
     private readonly db;
     private readonly gateway;
-    constructor(db: DatabaseService, gateway: OrdersGateway);
+    constructor(db: DatabaseService, gateway: SocketGateway);
     calculateUpgrade(restaurantId: number, targetPlan: string, durationMonths: number): Promise<{
         currentPlan: string;
         targetPlan: string;

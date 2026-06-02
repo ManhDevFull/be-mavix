@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { DatabaseService } from "./database.service";
 import { appEnv } from "./env";
-import { OrdersGateway } from "./orders.gateway";
+import { SocketGateway } from "./socket.gateway";
 
 const PLAN_LEVELS: Record<string, number> = {
   'free': 0,
@@ -22,7 +22,7 @@ const PLAN_PRICES: Record<string, number> = {
 export class RestaurantService {
   constructor(
     private readonly db: DatabaseService,
-    private readonly gateway: OrdersGateway
+    private readonly gateway: SocketGateway
   ) { }
 
   async calculateUpgrade(restaurantId: number, targetPlan: string, durationMonths: number) {
@@ -287,9 +287,9 @@ export class RestaurantService {
     }
 
     await this.db.query(`update restaurant_tables set status = 'occupied' where id = $1`, [table.tableId]);
-    this.gateway.emitOrderCreated({
+
+    this.gateway.emitToRestaurant(table.restaurantId, "new_order", {
       orderId: orderResult.rows[0].id,
-      restaurantSlug: table.restaurantSlug,
       tableCode: table.tableCode,
       displayName: table.displayName,
       total: subtotal
@@ -312,19 +312,23 @@ export class RestaurantService {
       `select 
         (select count(*) from restaurant_tables where restaurant_id = $1 and status <> 'available') as active_tables,
         (select count(*) from restaurant_tables where restaurant_id = $1) as total_tables,
-        (select coalesce(sum(total), 0) from orders where restaurant_id = $1 and status = 'paid' and created_at >= date_trunc('day', now())) as today_revenue,
+        (select coalesce(sum(total), 0) from orders where restaurant_id = $1 and status = 'paid' and (created_at at time zone 'Asia/Ho_Chi_Minh') >= date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh')) as today_revenue,
         (select count(*) from orders where restaurant_id = $1 and status = 'pending') as pending_orders`,
       [restaurantId]
     );
 
     const revenueByHour = await this.db.query<{ hour: number; total: number }>(
-      `select extract(hour from h) as hour, coalesce(sum(o.total), 0) as total
-     from generate_series(date_trunc('hour', now()) - interval '11 hours', date_trunc('hour', now()), interval '1 hour') h
-     left join orders o on date_trunc('hour', o.created_at) = h 
-         and o.restaurant_id = $1 
-         and o.status = 'paid'
-     group by h
-     order by h asc`,
+      `select extract(hour from (h at time zone 'Asia/Ho_Chi_Minh')) as hour, coalesce(sum(o.total), 0) as total
+       from generate_series(
+         date_trunc('hour', now() at time zone 'Asia/Ho_Chi_Minh') - interval '11 hours',
+         date_trunc('hour', now() at time zone 'Asia/Ho_Chi_Minh'),
+         interval '1 hour'
+       ) h
+       left join orders o on date_trunc('hour', o.created_at at time zone 'Asia/Ho_Chi_Minh') = h 
+           and o.restaurant_id = $1 
+           and o.status = 'paid'
+       group by h
+       order by h asc`,
       [restaurantId]
     );
 
@@ -431,6 +435,13 @@ export class RestaurantService {
     if (result.rowCount === 0) {
       throw new NotFoundException("Không tìm thấy món ăn trong đơn hàng này");
     }
+
+    this.gateway.emitToRestaurant(restaurantId, "order_updated", {
+      orderId,
+      itemId,
+      status
+    });
+
     return { ok: true };
   }
 
