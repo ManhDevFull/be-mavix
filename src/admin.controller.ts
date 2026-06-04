@@ -115,6 +115,15 @@ export class AdminController {
     );
   }
 
+  @Patch("orders/:id/pay")
+  async payOrder(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id", ParseIntPipe) id: number
+  ) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.payOrder(current.restaurantId, id);
+  }
+
   @Get("devices")
   async getDevices(@Headers("authorization") authorization?: string) {
     const current = await this.authService.requireUser(authorization);

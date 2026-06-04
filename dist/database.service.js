@@ -16,6 +16,20 @@ let DatabaseService = class DatabaseService {
             connectionString: env_1.appEnv.databaseUrl
         });
     }
+    async onModuleInit() {
+        try {
+            await this.query(`
+        ALTER TABLE restaurants 
+        ADD COLUMN IF NOT EXISTS payment_mode VARCHAR(20) DEFAULT 'postpaid';
+      `);
+            console.log("--------------------------------------------------");
+            console.log("DB SCHEMA: ensured 'payment_mode' in restaurants.");
+            console.log("--------------------------------------------------");
+        }
+        catch (error) {
+            console.error("Failed to ensure payment_mode column:", error);
+        }
+    }
     async query(text, values) {
         return this.pool.query(text, values);
     }

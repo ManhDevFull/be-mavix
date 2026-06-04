@@ -25,15 +25,18 @@ export class SocketGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     async handleConnection(client: Socket) {
         try {
-            const authHeader = client.handshake.headers.authorization;
+            const authHeader = client.handshake.headers.authorization || client.handshake.auth?.token;
             if (!authHeader) {
+                console.warn("Socket connection rejected: No authorization header or token");
                 client.disconnect();
                 return;
             }
 
             // Basic verification to ensure user is logged in
             await this.authService.requireUser(authHeader);
+            console.log("Socket authenticated successfully");
         } catch (err) {
+            console.error("Socket authentication failed:", err instanceof Error ? err.message : err);
             client.disconnect();
         }
     }
@@ -47,6 +50,7 @@ export class SocketGateway implements OnGatewayConnection, OnGatewayDisconnect {
         @ConnectedSocket() client: Socket,
         @MessageBody() restaurantId: number
     ) {
+        console.log(`Socket ${client.id} joining restaurant_${restaurantId}`);
         // Join the room for this specific restaurant
         const roomName = `restaurant_${restaurantId}`;
         await client.join(roomName);

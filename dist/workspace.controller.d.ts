@@ -24,6 +24,8 @@ export declare class WorkspaceController {
             tableCode: any;
             displayName: any;
             total: number;
+            orderStatus: any;
+            paymentStatus: any;
             items: any;
         }[];
         tables: {
@@ -88,6 +90,8 @@ export declare class WorkspaceController {
         tableCode: any;
         displayName: any;
         total: number;
+        orderStatus: any;
+        paymentStatus: any;
         items: any;
     }[]>;
     updateOrderItem(orderId: string, itemId: string, body: {
@@ -131,6 +135,7 @@ export declare class WorkspaceController {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
+        paymentMode: string;
     }>;
     updateSettings(body: {
         name?: string;
@@ -152,5 +157,6 @@ export declare class WorkspaceController {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
+        paymentMode: string;
     }>;
 }

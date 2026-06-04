@@ -5,7 +5,7 @@ import { RestaurantService } from "./restaurant.service";
 
 @Controller("public")
 export class PublicController {
-  constructor(private readonly restaurantService: RestaurantService) {}
+  constructor(private readonly restaurantService: RestaurantService) { }
 
   @Get("restaurants/:slug/menu")
   async getRestaurantLanding(@Param("slug") slug: string) {
@@ -28,5 +28,21 @@ export class PublicController {
     @Body() body: CreatePublicOrderDto
   ) {
     return this.restaurantService.createPublicOrder(slug, tableCode, body);
+  }
+
+  @Get("restaurants/:slug/tables/:tableCode/bill")
+  async getTableBill(
+    @Param("slug") slug: string,
+    @Param("tableCode") tableCode: string
+  ) {
+    return this.restaurantService.getPublicTableBill(slug, tableCode);
+  }
+
+  @Post("restaurants/:slug/tables/:tableCode/request-bill")
+  async requestBill(
+    @Param("slug") slug: string,
+    @Param("tableCode") tableCode: string
+  ) {
+    return this.restaurantService.requestBill(slug, tableCode);
   }
 }

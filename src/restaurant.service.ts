@@ -148,8 +148,9 @@ export class RestaurantService {
       qr_bank_account_name: string | null;
       qr_bank_account_number: string | null;
       qr_payment_prefix: string | null;
+      payment_mode: string;
     }>(
-      `select r.id, r.name, r.slug, r.address, r.phone, r.plan, r.plan_expires_at,
+      `select r.id, r.name, r.slug, r.address, r.phone, r.plan, r.plan_expires_at, r.payment_mode,
               rp.qr_bank_name, rp.qr_bank_account_name, rp.qr_bank_account_number, rp.qr_payment_prefix
        from restaurants r
        join restaurant_profiles rp on rp.restaurant_id = r.id
@@ -171,7 +172,8 @@ export class RestaurantService {
       qrBankName: row.qr_bank_name,
       qrBankAccountName: row.qr_bank_account_name,
       qrBankAccountNumber: row.qr_bank_account_number,
-      qrPaymentPrefix: row.qr_payment_prefix
+      qrPaymentPrefix: row.qr_payment_prefix,
+      paymentMode: row.payment_mode || 'postpaid'
     };
   }
 
@@ -185,16 +187,34 @@ export class RestaurantService {
       qrBankAccountName?: string;
       qrBankAccountNumber?: string;
       qrPaymentPrefix?: string;
+      paymentMode?: string;
     }
   ) {
-    await this.db.query(
-      `update restaurants set name = coalesce($2, name), address = coalesce($3, address), phone = coalesce($4, phone), updated_at = now() where id = $1`,
-      [restaurantId, body.name ?? null, body.address ?? null, body.phone ?? null]
-    );
-    await this.db.query(
-      `update restaurant_profiles set qr_bank_name = coalesce($2, qr_bank_name), qr_bank_account_name = coalesce($3, qr_bank_account_name), qr_bank_account_number = coalesce($4, qr_bank_account_number), qr_payment_prefix = coalesce($5, qr_payment_prefix), updated_at = now() where restaurant_id = $1`,
-      [restaurantId, body.qrBankName ?? null, body.qrBankAccountName ?? null, body.qrBankAccountNumber ?? null, body.qrPaymentPrefix ?? null]
-    );
+    if (body.name || body.address || body.phone || body.paymentMode) {
+      await this.db.query(
+        `update restaurants set 
+          name = coalesce($2, name), 
+          address = coalesce($3, address), 
+          phone = coalesce($4, phone), 
+          payment_mode = coalesce($5, payment_mode), 
+          updated_at = now() 
+        where id = $1`,
+        [restaurantId, body.name ?? null, body.address ?? null, body.phone ?? null, body.paymentMode ?? null]
+      );
+    }
+
+    if (body.qrBankName || body.qrBankAccountName || body.qrBankAccountNumber || body.qrPaymentPrefix) {
+      await this.db.query(
+        `update restaurant_profiles set 
+          qr_bank_name = coalesce($2, qr_bank_name), 
+          qr_bank_account_name = coalesce($3, qr_bank_account_name), 
+          qr_bank_account_number = coalesce($4, qr_bank_account_number), 
+          qr_payment_prefix = coalesce($5, qr_payment_prefix), 
+          updated_at = now() 
+        where restaurant_id = $1`,
+        [restaurantId, body.qrBankName ?? null, body.qrBankAccountName ?? null, body.qrBankAccountNumber ?? null, body.qrPaymentPrefix ?? null]
+      );
+    }
     return this.getRestaurantSettings(restaurantId);
   }
 
@@ -236,7 +256,8 @@ export class RestaurantService {
       restaurant: {
         slug: table.restaurantSlug, name: table.restaurantName, address: table.address, phone: table.phone,
         plan: table.plan, qrBankName: table.qrBankName, qrBankAccountName: table.qrBankAccountName,
-        qrBankAccountNumber: table.qrBankAccountNumber, qrPaymentPrefix: table.qrPaymentPrefix
+        qrBankAccountNumber: table.qrBankAccountNumber, qrPaymentPrefix: table.qrPaymentPrefix,
+        paymentMode: table.paymentMode
       },
       table: { code: table.tableCode, displayName: table.displayName, status: table.status },
       items: itemsResult.rows.map(item => ({
@@ -246,7 +267,7 @@ export class RestaurantService {
     };
   }
 
-  async createPublicOrder(slug: string, tableCode: string, body: { customerNote?: string; items: { menuItemId: number; quantity: number; note?: string }[] }) {
+  async createPublicOrder(slug: string, tableCode: string, body: { status?: 'pending' | 'paid'; customerNote?: string; items: { menuItemId: number; quantity: number; note?: string }[] }) {
     const table = await this.getTableBySlugAndCode(slug, tableCode);
 
     // Fetch real prices from DB to prevent tampering
@@ -258,6 +279,7 @@ export class RestaurantService {
 
     const priceMap = new Map(dbItems.rows.map(i => [i.id, { price: Number(i.price), name: i.name }]));
 
+    let orderId: number;
     let subtotal = 0;
     const finalItems = [];
 
@@ -273,35 +295,59 @@ export class RestaurantService {
       });
     }
 
-    const orderResult = await this.db.query<{ id: number }>(
-      `insert into orders (restaurant_id, table_id, status, customer_note, subtotal, total) values ($1, $2, 'pending', $3, $4, $5) returning id`,
-      [table.restaurantId, table.tableId, body.customerNote ?? null, subtotal, subtotal]
-    );
+    const requestedStatus = body.status || 'pending';
+
+    // Check for existing unpaid order if it's NOT a prepaid-only flow (handled by frontend usually)
+    // If it's a postpaid/both mode, we might want to merge into an existing pending/unpaid order
+    let existingOrder = null;
+    if (requestedStatus === 'pending') {
+      const checkRes = await this.db.query<{ id: number; total: number }>(
+        `select id, total from orders where table_id = $1 and status = 'pending' limit 1`,
+        [table.tableId]
+      );
+      existingOrder = checkRes.rows[0];
+    }
+
+    if (existingOrder) {
+      orderId = existingOrder.id;
+      // Update existing order total
+      await this.db.query(
+        `update orders set total = total + $1, subtotal = subtotal + $1, updated_at = now() where id = $2`,
+        [subtotal, orderId]
+      );
+    } else {
+      const orderResult = await this.db.query<{ id: number }>(
+        `insert into orders (restaurant_id, table_id, status, customer_note, subtotal, total) values ($1, $2, $3, $4, $5, $6) returning id`,
+        [table.restaurantId, table.tableId, requestedStatus, body.customerNote ?? null, subtotal, subtotal]
+      );
+      orderId = orderResult.rows[0].id;
+    }
 
     for (const item of finalItems) {
       await this.db.query(
         `insert into order_items (order_id, menu_item_id, item_name, quantity, unit_price, status, note) values ($1, $2, $3, $4, $5, 'pending', $6)`,
-        [orderResult.rows[0].id, item.menuItemId, item.name, item.quantity, item.price, item.note ?? null]
+        [orderId, item.menuItemId, item.name, item.quantity, item.price, item.note ?? null]
       );
     }
 
     await this.db.query(`update restaurant_tables set status = 'occupied' where id = $1`, [table.tableId]);
 
     this.gateway.emitToRestaurant(table.restaurantId, "new_order", {
-      orderId: orderResult.rows[0].id,
+      orderId: orderId,
       tableCode: table.tableCode,
       displayName: table.displayName,
-      total: subtotal
+      total: subtotal,
+      isMerged: !!existingOrder
     });
 
     return {
-      id: orderResult.rows[0].id,
+      id: orderId,
       total: subtotal,
       payment: {
         bankName: table.qrBankName,
         accountName: table.qrBankAccountName,
         accountNumber: table.qrBankAccountNumber,
-        transferContent: `${table.qrPaymentPrefix ?? table.restaurantSlug} ${table.tableCode} ${orderResult.rows[0].id}`
+        transferContent: `${table.qrPaymentPrefix ?? table.restaurantSlug} ${table.tableCode} ${orderId}`
       }
     };
   }
@@ -402,10 +448,39 @@ export class RestaurantService {
   }
 
   async getOrdersBoard(restaurantId: number) {
-    const orders = await this.db.query(`select o.*, rt.table_code, rt.display_name from orders o join restaurant_tables rt on rt.id = o.table_id where o.restaurant_id = $1 and o.status <> 'paid' order by o.created_at desc`, [restaurantId]);
-    const items = await this.db.query(`select oi.* from order_items oi join orders o on o.id = oi.order_id where o.restaurant_id = $1`, [restaurantId]);
+    // Logic: Order stays on board if:
+    // 1. It is NOT paid (status <> 'paid')
+    // OR 
+    // 2. It IS paid BUT has items not yet served
+    const orders = await this.db.query(`
+      select o.*, rt.table_code, rt.display_name 
+      from orders o 
+      join restaurant_tables rt on rt.id = o.table_id 
+      where o.restaurant_id = $1 
+        and (
+          o.status <> 'paid' 
+          OR 
+          exists (select 1 from order_items where order_id = o.id and status <> 'served')
+        )
+      order by o.created_at desc`,
+      [restaurantId]
+    );
+
+    const allItems = await this.db.query(`
+      select oi.* 
+      from order_items oi 
+      join orders o on o.id = oi.order_id 
+      where o.id = any($1)`,
+      [orders.rows.length > 0 ? orders.rows.map(o => o.id) : [-1]]
+    );
+
     const itemMap = new Map();
-    items.rows.forEach(i => { const curr = itemMap.get(i.order_id) || []; curr.push(i); itemMap.set(i.order_id, curr); });
+    allItems.rows.forEach(i => {
+      const curr = itemMap.get(i.order_id) || [];
+      curr.push(i);
+      itemMap.set(i.order_id, curr);
+    });
+
     const sortedOrders = [...orders.rows].sort((a, b) => {
       const aHasPending = (itemMap.get(a.id) || []).some((item: any) => item.status !== "served");
       const bHasPending = (itemMap.get(b.id) || []).some((item: any) => item.status !== "served");
@@ -414,7 +489,16 @@ export class RestaurantService {
       }
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-    return sortedOrders.map(o => ({ orderId: o.id, tableCode: o.table_code, displayName: o.display_name, total: Number(o.total), items: (itemMap.get(o.id) || []).map((i: any) => ({ ...i, unitPrice: Number(i.unit_price) })) }));
+
+    return sortedOrders.map(o => ({
+      orderId: o.id,
+      tableCode: o.table_code,
+      displayName: o.display_name,
+      total: Number(o.total),
+      orderStatus: o.status,
+      paymentStatus: o.status,
+      items: (itemMap.get(o.id) || []).map((i: any) => ({ ...i, unitPrice: Number(i.unit_price) }))
+    }));
   }
 
   async updateOrderItemStatus(restaurantId: number, orderId: number, itemId: number, status: string) {
@@ -447,6 +531,37 @@ export class RestaurantService {
     return { ok: true };
   }
 
+  async payOrder(restaurantId: number, orderId: number) {
+    const order = await this.db.query<{ table_id: number }>(
+      `select table_id from orders where id = $1 and restaurant_id = $2`,
+      [orderId, restaurantId]
+    );
+    if (order.rows.length === 0) throw new NotFoundException("Không tìm thấy đơn hàng");
+
+    const tableId = order.rows[0].table_id;
+
+    await this.db.query(
+      `update orders set status = 'paid', updated_at = now() where id = $1 and restaurant_id = $2`,
+      [orderId, restaurantId]
+    );
+
+    // Check if there are any other unpaid orders for this table
+    const otherOrders = await this.db.query(
+      `select id from orders where table_id = $1 and status <> 'paid'`,
+      [tableId]
+    );
+
+    if (otherOrders.rows.length === 0) {
+      await this.db.query(
+        `update restaurant_tables set status = 'available' where id = $1`,
+        [tableId]
+      );
+    }
+
+    this.gateway.emitToRestaurant(restaurantId, "order_updated", { orderId, status: "paid" });
+    return { ok: true };
+  }
+
   async getDevices(restaurantId: number) {
     const res = await this.db.query(`select d.*, rt.table_code from devices d left join restaurant_tables rt on rt.id = d.table_id where d.restaurant_id = $1`, [restaurantId]);
     return res.rows.map(d => ({ ...d, batteryPercent: Number(d.battery_percent) }));
@@ -475,7 +590,7 @@ export class RestaurantService {
 
   async getAdminReports(restaurantId: number) {
     const dailyRevenue = await this.db.query<{ date: string; total: number; count: number }>(
-      `select date_trunc('day', created_at)::date as date, sum(total) as total, count(*) as count
+      `select date_trunc('day', created_at at time zone 'Asia/Ho_Chi_Minh')::date as date, sum(total) as total, count(*) as count
        from orders
        where restaurant_id = $1 and status = 'paid'
          and created_at > now() - interval '30 days'
@@ -564,16 +679,20 @@ export class RestaurantService {
   }
 
   private async getRestaurantBySlug(slug: string) {
-    const res = await this.db.query<{ id: number; name: string; slug: string; plan: string | null }>(
-      `select id, name, slug, plan from restaurants where slug = $1`, [slug]
+    const res = await this.db.query<{ id: number; name: string; slug: string; plan: string | null; payment_mode: string | null }>(
+      `select id, name, slug, plan, payment_mode from restaurants where slug = $1`, [slug]
     );
     if (!res.rows[0]) throw new NotFoundException();
-    return res.rows[0];
+    const row = res.rows[0];
+    return {
+      ...row,
+      paymentMode: row.payment_mode || 'postpaid'
+    };
   }
 
   private async getTableBySlugAndCode(slug: string, tableCode: string) {
     const res = await this.db.query<any>(
-      `select r.id as restaurant_id, r.name as restaurant_name, r.slug as restaurant_slug, r.address, r.phone, r.plan, r.plan_expires_at,
+      `select r.id as restaurant_id, r.name as restaurant_name, r.slug as restaurant_slug, r.address, r.phone, r.plan, r.plan_expires_at, r.payment_mode,
               rt.id as table_id, rt.table_code, rt.display_name, rt.status,
               rp.qr_bank_name, rp.qr_bank_account_name, rp.qr_bank_account_number, rp.qr_payment_prefix
        from restaurants r
@@ -598,7 +717,8 @@ export class RestaurantService {
       address: row.address, phone: row.phone, plan, isExpired, planExpiresAt,
       tableId: row.table_id, tableCode: row.table_code,
       displayName: row.display_name, status: row.status, qrBankName: row.qr_bank_name, qrBankAccountName: row.qr_bank_account_name,
-      qrBankAccountNumber: row.qr_bank_account_number, qrPaymentPrefix: row.qr_payment_prefix
+      qrBankAccountNumber: row.qr_bank_account_number, qrPaymentPrefix: row.qr_payment_prefix,
+      paymentMode: row.payment_mode || 'postpaid'
     };
   }
 
@@ -627,6 +747,64 @@ export class RestaurantService {
     );
 
     return { id };
+  }
+
+  async getPublicTableBill(slug: string, tableCode: string) {
+    const table = await this.getTableBySlugAndCode(slug, tableCode);
+
+    const orders = await this.db.query<{ id: number; status: string; total: number; created_at: string }>(
+      `select id, status, total, created_at from orders where table_id = $1 and status <> 'paid' order by created_at asc`,
+      [table.tableId]
+    );
+
+    const orderIds = orders.rows.map(o => o.id);
+    let items: any[] = [];
+    if (orderIds.length > 0) {
+      const itemsRes = await this.db.query(
+        `select item_name, quantity, unit_price from order_items where order_id = any($1)`,
+        [orderIds]
+      );
+      items = itemsRes.rows;
+    }
+
+    const subtotal = orders.rows.reduce((sum, o) => sum + Number(o.total), 0);
+
+    return {
+      restaurant: {
+        name: table.restaurantName,
+        qrBankName: table.qrBankName,
+        qrBankAccountName: table.qrBankAccountName,
+        qrBankAccountNumber: table.qrBankAccountNumber,
+        qrPaymentPrefix: table.qrPaymentPrefix,
+        slug: table.restaurantSlug
+      },
+      table: {
+        code: table.tableCode,
+        displayName: table.displayName
+      },
+      orders: orders.rows.map(o => ({
+        id: o.id,
+        status: o.status,
+        total: Number(o.total),
+        createdAt: o.created_at
+      })),
+      items: items.map(i => ({
+        name: i.item_name,
+        quantity: i.quantity,
+        price: Number(i.unit_price)
+      })),
+      total: subtotal,
+      transferContent: `${table.qrPaymentPrefix ?? table.restaurantSlug} ${table.tableCode} ALL`
+    };
+  }
+
+  async requestBill(slug: string, tableCode: string) {
+    const table = await this.getTableBySlugAndCode(slug, tableCode);
+    this.gateway.emitToRestaurant(table.restaurantId, "bill_requested", {
+      tableCode: table.tableCode,
+      displayName: table.displayName
+    });
+    return { ok: true };
   }
 
   async deleteStaff(restaurantId: number, staffId: string) {

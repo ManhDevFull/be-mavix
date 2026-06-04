@@ -111,6 +111,11 @@ __decorate([
     __metadata("design:type", String)
 ], CreatePublicOrderDto.prototype, "customerNote", void 0);
 __decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsIn)(["pending", "paid"]),
+    __metadata("design:type", String)
+], CreatePublicOrderDto.prototype, "status", void 0);
+__decorate([
     (0, class_validator_1.IsArray)(),
     (0, class_validator_1.ArrayMinSize)(1),
     (0, class_validator_1.ValidateNested)({ each: true }),
@@ -313,6 +318,31 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], UpdateSettingsDto.prototype, "qrPaymentPrefix", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsIn)(["prepaid", "postpaid", "both"]),
+    __metadata("design:type", String)
+], UpdateSettingsDto.prototype, "paymentMode", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], UpdateSettingsDto.prototype, "slug", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], UpdateSettingsDto.prototype, "plan", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", Object)
+], UpdateSettingsDto.prototype, "planExpiresAt", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)(),
+    __metadata("design:type", Number)
+], UpdateSettingsDto.prototype, "id", void 0);
 class UpgradePlanDto {
 }
 exports.UpgradePlanDto = UpgradePlanDto;

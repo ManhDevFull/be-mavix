@@ -92,6 +92,10 @@ export class CreatePublicOrderDto {
   @IsString()
   customerNote?: string;
 
+  @IsOptional()
+  @IsIn(["pending", "paid"])
+  status?: "pending" | "paid";
+
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
@@ -253,6 +257,27 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsString()
   qrPaymentPrefix?: string;
+
+  @IsOptional()
+  @IsIn(["prepaid", "postpaid", "both"])
+  paymentMode?: "prepaid" | "postpaid" | "both";
+
+  // Allow these to be sent but they won't be updated in the service
+  @IsOptional()
+  @IsString()
+  slug?: string;
+
+  @IsOptional()
+  @IsString()
+  plan?: string;
+
+  @IsOptional()
+  @IsString()
+  planExpiresAt?: string | null;
+
+  @IsOptional()
+  @IsNumber()
+  id?: number;
 }
 
 export class UpgradePlanDto {

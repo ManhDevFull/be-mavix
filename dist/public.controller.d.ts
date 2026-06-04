@@ -5,10 +5,12 @@ export declare class PublicController {
     constructor(restaurantService: RestaurantService);
     getRestaurantLanding(slug: string): Promise<{
         restaurant: {
+            paymentMode: string;
             id: number;
             name: string;
             slug: string;
             plan: string | null;
+            payment_mode: string | null;
         };
         tables: {
             table_code: string;
@@ -27,6 +29,7 @@ export declare class PublicController {
             qrBankAccountName: any;
             qrBankAccountNumber: any;
             qrPaymentPrefix: any;
+            paymentMode: any;
         };
         table: {
             code: any;
@@ -51,5 +54,35 @@ export declare class PublicController {
             accountNumber: any;
             transferContent: string;
         };
+    }>;
+    getTableBill(slug: string, tableCode: string): Promise<{
+        restaurant: {
+            name: any;
+            qrBankName: any;
+            qrBankAccountName: any;
+            qrBankAccountNumber: any;
+            qrPaymentPrefix: any;
+            slug: any;
+        };
+        table: {
+            code: any;
+            displayName: any;
+        };
+        orders: {
+            id: number;
+            status: string;
+            total: number;
+            createdAt: string;
+        }[];
+        items: {
+            name: any;
+            quantity: any;
+            price: number;
+        }[];
+        total: number;
+        transferContent: string;
+    }>;
+    requestBill(slug: string, tableCode: string): Promise<{
+        ok: boolean;
     }>;
 }

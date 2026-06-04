@@ -25,6 +25,7 @@ export declare class PublicOrderItemDto {
 }
 export declare class CreatePublicOrderDto {
     customerNote?: string;
+    status?: "pending" | "paid";
     items: PublicOrderItemDto[];
 }
 export declare class UpdateStatusDto {
@@ -74,6 +75,11 @@ export declare class UpdateSettingsDto {
     qrBankAccountName?: string;
     qrBankAccountNumber?: string;
     qrPaymentPrefix?: string;
+    paymentMode?: "prepaid" | "postpaid" | "both";
+    slug?: string;
+    plan?: string;
+    planExpiresAt?: string | null;
+    id?: number;
 }
 export declare class UpgradePlanDto {
     planName: string;

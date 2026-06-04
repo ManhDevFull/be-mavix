@@ -32,6 +32,8 @@ export declare class AdminController {
             tableCode: any;
             displayName: any;
             total: number;
+            orderStatus: any;
+            paymentStatus: any;
             items: any;
         }[];
         tables: {
@@ -76,9 +78,14 @@ export declare class AdminController {
         tableCode: any;
         displayName: any;
         total: number;
+        orderStatus: any;
+        paymentStatus: any;
         items: any;
     }[]>;
     updateOrderItemStatus(authorization: string | undefined, orderId: number, itemId: number, body: UpdateStatusDto): Promise<{
+        ok: boolean;
+    }>;
+    payOrder(authorization: string | undefined, id: number): Promise<{
         ok: boolean;
     }>;
     getDevices(authorization?: string): Promise<{
@@ -105,6 +112,7 @@ export declare class AdminController {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
+        paymentMode: string;
     }>;
     updateSettings(authorization: string | undefined, body: UpdateSettingsDto): Promise<{
         id: number;
@@ -118,6 +126,7 @@ export declare class AdminController {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
+        paymentMode: string;
     }>;
     sessions(authorization?: string): Promise<{
         currentSessionId: string;

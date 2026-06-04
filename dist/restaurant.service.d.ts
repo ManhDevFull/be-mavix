@@ -44,6 +44,7 @@ export declare class RestaurantService {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
+        paymentMode: string;
     }>;
     updateRestaurantSettings(restaurantId: number, body: {
         name?: string;
@@ -53,6 +54,7 @@ export declare class RestaurantService {
         qrBankAccountName?: string;
         qrBankAccountNumber?: string;
         qrPaymentPrefix?: string;
+        paymentMode?: string;
     }): Promise<{
         id: number;
         name: string;
@@ -65,6 +67,7 @@ export declare class RestaurantService {
         qrBankAccountName: string | null;
         qrBankAccountNumber: string | null;
         qrPaymentPrefix: string | null;
+        paymentMode: string;
     }>;
     getRestaurantIdBySlug(slug: string): Promise<number>;
     getWorkspaceContext(slug: string): Promise<{
@@ -74,10 +77,12 @@ export declare class RestaurantService {
     }>;
     getRestaurantPublicInfo(slug: string): Promise<{
         restaurant: {
+            paymentMode: string;
             id: number;
             name: string;
             slug: string;
             plan: string | null;
+            payment_mode: string | null;
         };
         tables: {
             table_code: string;
@@ -96,6 +101,7 @@ export declare class RestaurantService {
             qrBankAccountName: any;
             qrBankAccountNumber: any;
             qrPaymentPrefix: any;
+            paymentMode: any;
         };
         table: {
             code: any;
@@ -112,6 +118,7 @@ export declare class RestaurantService {
         }[];
     }>;
     createPublicOrder(slug: string, tableCode: string, body: {
+        status?: 'pending' | 'paid';
         customerNote?: string;
         items: {
             menuItemId: number;
@@ -144,6 +151,8 @@ export declare class RestaurantService {
             tableCode: any;
             displayName: any;
             total: number;
+            orderStatus: any;
+            paymentStatus: any;
             items: any;
         }[];
         tables: {
@@ -188,9 +197,14 @@ export declare class RestaurantService {
         tableCode: any;
         displayName: any;
         total: number;
+        orderStatus: any;
+        paymentStatus: any;
         items: any;
     }[]>;
     updateOrderItemStatus(restaurantId: number, orderId: number, itemId: number, status: string): Promise<{
+        ok: boolean;
+    }>;
+    payOrder(restaurantId: number, orderId: number): Promise<{
         ok: boolean;
     }>;
     getDevices(restaurantId: number): Promise<{
@@ -240,6 +254,36 @@ export declare class RestaurantService {
     getStaff(restaurantId: number): Promise<import("pg").QueryResultRow[]>;
     createStaff(restaurantId: number, body: any): Promise<{
         id: `${string}-${string}-${string}-${string}-${string}`;
+    }>;
+    getPublicTableBill(slug: string, tableCode: string): Promise<{
+        restaurant: {
+            name: any;
+            qrBankName: any;
+            qrBankAccountName: any;
+            qrBankAccountNumber: any;
+            qrPaymentPrefix: any;
+            slug: any;
+        };
+        table: {
+            code: any;
+            displayName: any;
+        };
+        orders: {
+            id: number;
+            status: string;
+            total: number;
+            createdAt: string;
+        }[];
+        items: {
+            name: any;
+            quantity: any;
+            price: number;
+        }[];
+        total: number;
+        transferContent: string;
+    }>;
+    requestBill(slug: string, tableCode: string): Promise<{
+        ok: boolean;
     }>;
     deleteStaff(restaurantId: number, staffId: string): Promise<{
         ok: boolean;

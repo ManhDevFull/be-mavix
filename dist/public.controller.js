@@ -30,6 +30,12 @@ let PublicController = class PublicController {
     async createPublicOrder(slug, tableCode, body) {
         return this.restaurantService.createPublicOrder(slug, tableCode, body);
     }
+    async getTableBill(slug, tableCode) {
+        return this.restaurantService.getPublicTableBill(slug, tableCode);
+    }
+    async requestBill(slug, tableCode) {
+        return this.restaurantService.requestBill(slug, tableCode);
+    }
 };
 exports.PublicController = PublicController;
 __decorate([
@@ -57,6 +63,22 @@ __decorate([
     __metadata("design:paramtypes", [String, String, auth_dto_1.CreatePublicOrderDto]),
     __metadata("design:returntype", Promise)
 ], PublicController.prototype, "createPublicOrder", null);
+__decorate([
+    (0, common_1.Get)("restaurants/:slug/tables/:tableCode/bill"),
+    __param(0, (0, common_1.Param)("slug")),
+    __param(1, (0, common_1.Param)("tableCode")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", Promise)
+], PublicController.prototype, "getTableBill", null);
+__decorate([
+    (0, common_1.Post)("restaurants/:slug/tables/:tableCode/request-bill"),
+    __param(0, (0, common_1.Param)("slug")),
+    __param(1, (0, common_1.Param)("tableCode")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", Promise)
+], PublicController.prototype, "requestBill", null);
 exports.PublicController = PublicController = __decorate([
     (0, common_1.Controller)("public"),
     __metadata("design:paramtypes", [restaurant_service_1.RestaurantService])

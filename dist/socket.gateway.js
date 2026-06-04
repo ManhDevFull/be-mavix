@@ -23,20 +23,24 @@ let SocketGateway = class SocketGateway {
     }
     async handleConnection(client) {
         try {
-            const authHeader = client.handshake.headers.authorization;
+            const authHeader = client.handshake.headers.authorization || client.handshake.auth?.token;
             if (!authHeader) {
+                console.warn("Socket connection rejected: No authorization header or token");
                 client.disconnect();
                 return;
             }
             await this.authService.requireUser(authHeader);
+            console.log("Socket authenticated successfully");
         }
         catch (err) {
+            console.error("Socket authentication failed:", err instanceof Error ? err.message : err);
             client.disconnect();
         }
     }
     handleDisconnect(client) {
     }
     async handleJoinRestaurant(client, restaurantId) {
+        console.log(`Socket ${client.id} joining restaurant_${restaurantId}`);
         const roomName = `restaurant_${restaurantId}`;
         await client.join(roomName);
         return { event: "joined", data: roomName };

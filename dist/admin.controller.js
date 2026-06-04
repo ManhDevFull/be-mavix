@@ -65,6 +65,10 @@ let AdminController = class AdminController {
         const current = await this.authService.requireUser(authorization);
         return this.restaurantService.updateOrderItemStatus(current.restaurantId, orderId, itemId, body.status);
     }
+    async payOrder(authorization, id) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.payOrder(current.restaurantId, id);
+    }
     async getDevices(authorization) {
         const current = await this.authService.requireUser(authorization);
         return this.restaurantService.getDevices(current.restaurantId);
@@ -226,6 +230,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, Number, Number, auth_dto_1.UpdateStatusDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "updateOrderItemStatus", null);
+__decorate([
+    (0, common_1.Patch)("orders/:id/pay"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Param)("id", common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Number]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "payOrder", null);
 __decorate([
     (0, common_1.Get)("devices"),
     __param(0, (0, common_1.Headers)("authorization")),
