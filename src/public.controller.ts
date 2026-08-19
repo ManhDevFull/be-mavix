@@ -45,4 +45,12 @@ export class PublicController {
   ) {
     return this.restaurantService.requestBill(slug, tableCode);
   }
+
+  @Post("restaurants/:slug/tables/:tableCode/reset-table")
+  async resetTable(
+    @Param("slug") slug: string,
+    @Param("tableCode") tableCode: string
+  ) {
+    return this.restaurantService.resetTablePublic(slug, tableCode);
+  }
 }

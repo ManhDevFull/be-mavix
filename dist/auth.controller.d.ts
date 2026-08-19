@@ -81,4 +81,8 @@ export declare class AuthController {
     revokeOthers(authorization?: string): Promise<{
         ok: boolean;
     }>;
+    setupAdmin(): Promise<{
+        ok: boolean;
+        message: string;
+    }>;
 }

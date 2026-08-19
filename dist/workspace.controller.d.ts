@@ -23,9 +23,12 @@ export declare class WorkspaceController {
             orderId: any;
             tableCode: any;
             displayName: any;
+            customerNote: any;
             total: number;
             orderStatus: any;
             paymentStatus: any;
+            paymentMode: any;
+            billRequested: boolean;
             items: any;
         }[];
         tables: {
@@ -89,9 +92,12 @@ export declare class WorkspaceController {
         orderId: any;
         tableCode: any;
         displayName: any;
+        customerNote: any;
         total: number;
         orderStatus: any;
         paymentStatus: any;
+        paymentMode: any;
+        billRequested: boolean;
         items: any;
     }[]>;
     updateOrderItem(orderId: string, itemId: string, body: {

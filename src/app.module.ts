@@ -12,6 +12,9 @@ import { RestaurantService } from "./restaurant.service";
 
 import { MailService } from "./mail.service";
 
+import { SystemAdminController } from "./system-admin.controller";
+import { SystemAdminService } from "./system-admin.service";
+
 @Module({
   imports: [
     ThrottlerModule.forRoot([
@@ -23,13 +26,15 @@ import { MailService } from "./mail.service";
     HealthController,
     PublicController,
     AuthController,
-    AdminController
+    AdminController,
+    SystemAdminController
   ],
   providers: [
     DatabaseService,
     SocketGateway,
     AuthService,
     RestaurantService,
+    SystemAdminService,
     MailService,
     {
       provide: APP_GUARD,

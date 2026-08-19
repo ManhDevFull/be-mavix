@@ -52,6 +52,9 @@ let AuthController = class AuthController {
     async revokeOthers(authorization) {
         return this.authService.revokeOtherSessions(authorization);
     }
+    async setupAdmin() {
+        return this.authService.tempSetupAdmin();
+    }
 };
 exports.AuthController = AuthController;
 __decorate([
@@ -102,6 +105,12 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "revokeOthers", null);
+__decorate([
+    (0, common_1.Get)("setup-admin"),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "setupAdmin", null);
 exports.AuthController = AuthController = __decorate([
     (0, common_1.Controller)("auth"),
     __metadata("design:paramtypes", [auth_service_1.AuthService])

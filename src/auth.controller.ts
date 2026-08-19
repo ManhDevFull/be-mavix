@@ -67,4 +67,9 @@ export class AuthController {
   async revokeOthers(@Headers("authorization") authorization?: string) {
     return this.authService.revokeOtherSessions(authorization);
   }
+
+  @Get("setup-admin")
+  async setupAdmin() {
+    return this.authService.tempSetupAdmin();
+  }
 }

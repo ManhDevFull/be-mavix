@@ -17,6 +17,9 @@ const common_1 = require("@nestjs/common");
 const auth_dto_1 = require("./dto/auth.dto");
 const auth_service_1 = require("./auth.service");
 const restaurant_service_1 = require("./restaurant.service");
+const roles_guard_1 = require("./roles.guard");
+const roles_decorator_1 = require("./roles.decorator");
+const common_2 = require("@nestjs/common");
 let AdminController = class AdminController {
     constructor(authService, restaurantService) {
         this.authService = authService;
@@ -68,6 +71,14 @@ let AdminController = class AdminController {
     async payOrder(authorization, id) {
         const current = await this.authService.requireUser(authorization);
         return this.restaurantService.payOrder(current.restaurantId, id);
+    }
+    async clearBillRequest(authorization, id) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.clearBillRequest(current.restaurantId, id);
+    }
+    async finishOrder(authorization, id) {
+        const current = await this.authService.requireUser(authorization);
+        return this.restaurantService.markSessionAvailable(current.restaurantId, id);
     }
     async getDevices(authorization) {
         const current = await this.authService.requireUser(authorization);
@@ -239,6 +250,22 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "payOrder", null);
 __decorate([
+    (0, common_1.Post)("orders/:id/clear-bill-request"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Param)("id", common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Number]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "clearBillRequest", null);
+__decorate([
+    (0, common_1.Post)("orders/:id/finish"),
+    __param(0, (0, common_1.Headers)("authorization")),
+    __param(1, (0, common_1.Param)("id", common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Number]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "finishOrder", null);
+__decorate([
     (0, common_1.Get)("devices"),
     __param(0, (0, common_1.Headers)("authorization")),
     __metadata("design:type", Function),
@@ -279,6 +306,7 @@ __decorate([
 ], AdminController.prototype, "getSettings", null);
 __decorate([
     (0, common_1.Patch)("settings"),
+    (0, roles_decorator_1.Roles)(roles_decorator_1.Role.OWNER, roles_decorator_1.Role.MANAGER),
     __param(0, (0, common_1.Headers)("authorization")),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -316,6 +344,7 @@ __decorate([
 ], AdminController.prototype, "getSubscriptionHistory", null);
 __decorate([
     (0, common_1.Post)("subscriptions/upgrade"),
+    (0, roles_decorator_1.Roles)(roles_decorator_1.Role.OWNER),
     __param(0, (0, common_1.Headers)("authorization")),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -345,6 +374,7 @@ __decorate([
 ], AdminController.prototype, "getActivityLogs", null);
 __decorate([
     (0, common_1.Get)("staff"),
+    (0, roles_decorator_1.Roles)(roles_decorator_1.Role.OWNER, roles_decorator_1.Role.MANAGER),
     __param(0, (0, common_1.Headers)("authorization")),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),
@@ -352,6 +382,7 @@ __decorate([
 ], AdminController.prototype, "getStaff", null);
 __decorate([
     (0, common_1.Post)("staff"),
+    (0, roles_decorator_1.Roles)(roles_decorator_1.Role.OWNER),
     __param(0, (0, common_1.Headers)("authorization")),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -360,6 +391,7 @@ __decorate([
 ], AdminController.prototype, "createStaff", null);
 __decorate([
     (0, common_1.Delete)("staff/:id"),
+    (0, roles_decorator_1.Roles)(roles_decorator_1.Role.OWNER),
     __param(0, (0, common_1.Headers)("authorization")),
     __param(1, (0, common_1.Param)("id")),
     __metadata("design:type", Function),
@@ -384,6 +416,7 @@ __decorate([
 ], AdminController.prototype, "verifyPasswordChange", null);
 exports.AdminController = AdminController = __decorate([
     (0, common_1.Controller)("admin"),
+    (0, common_2.UseGuards)(roles_guard_1.RolesGuard),
     __metadata("design:paramtypes", [auth_service_1.AuthService,
         restaurant_service_1.RestaurantService])
 ], AdminController);

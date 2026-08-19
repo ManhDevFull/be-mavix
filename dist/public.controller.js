@@ -36,6 +36,9 @@ let PublicController = class PublicController {
     async requestBill(slug, tableCode) {
         return this.restaurantService.requestBill(slug, tableCode);
     }
+    async resetTable(slug, tableCode) {
+        return this.restaurantService.resetTablePublic(slug, tableCode);
+    }
 };
 exports.PublicController = PublicController;
 __decorate([
@@ -79,6 +82,14 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", Promise)
 ], PublicController.prototype, "requestBill", null);
+__decorate([
+    (0, common_1.Post)("restaurants/:slug/tables/:tableCode/reset-table"),
+    __param(0, (0, common_1.Param)("slug")),
+    __param(1, (0, common_1.Param)("tableCode")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", Promise)
+], PublicController.prototype, "resetTable", null);
 exports.PublicController = PublicController = __decorate([
     (0, common_1.Controller)("public"),
     __metadata("design:paramtypes", [restaurant_service_1.RestaurantService])

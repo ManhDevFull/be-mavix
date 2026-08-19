@@ -19,6 +19,8 @@ const socket_gateway_1 = require("./socket.gateway");
 const public_controller_1 = require("./public.controller");
 const restaurant_service_1 = require("./restaurant.service");
 const mail_service_1 = require("./mail.service");
+const system_admin_controller_1 = require("./system-admin.controller");
+const system_admin_service_1 = require("./system-admin.service");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -34,13 +36,15 @@ exports.AppModule = AppModule = __decorate([
             health_controller_1.HealthController,
             public_controller_1.PublicController,
             auth_controller_1.AuthController,
-            admin_controller_1.AdminController
+            admin_controller_1.AdminController,
+            system_admin_controller_1.SystemAdminController
         ],
         providers: [
             database_service_1.DatabaseService,
             socket_gateway_1.SocketGateway,
             auth_service_1.AuthService,
             restaurant_service_1.RestaurantService,
+            system_admin_service_1.SystemAdminService,
             mail_service_1.MailService,
             {
                 provide: core_1.APP_GUARD,

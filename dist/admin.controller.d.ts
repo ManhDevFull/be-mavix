@@ -31,9 +31,12 @@ export declare class AdminController {
             orderId: any;
             tableCode: any;
             displayName: any;
+            customerNote: any;
             total: number;
             orderStatus: any;
             paymentStatus: any;
+            paymentMode: any;
+            billRequested: boolean;
             items: any;
         }[];
         tables: {
@@ -77,15 +80,24 @@ export declare class AdminController {
         orderId: any;
         tableCode: any;
         displayName: any;
+        customerNote: any;
         total: number;
         orderStatus: any;
         paymentStatus: any;
+        paymentMode: any;
+        billRequested: boolean;
         items: any;
     }[]>;
     updateOrderItemStatus(authorization: string | undefined, orderId: number, itemId: number, body: UpdateStatusDto): Promise<{
         ok: boolean;
     }>;
     payOrder(authorization: string | undefined, id: number): Promise<{
+        ok: boolean;
+    }>;
+    clearBillRequest(authorization: string | undefined, id: number): Promise<{
+        ok: boolean;
+    }>;
+    finishOrder(authorization: string | undefined, id: number): Promise<{
         ok: boolean;
     }>;
     getDevices(authorization?: string): Promise<{

@@ -63,6 +63,7 @@ export declare class PublicController {
             qrBankAccountNumber: any;
             qrPaymentPrefix: any;
             slug: any;
+            paymentMode: any;
         };
         table: {
             code: any;
@@ -83,6 +84,9 @@ export declare class PublicController {
         transferContent: string;
     }>;
     requestBill(slug: string, tableCode: string): Promise<{
+        ok: boolean;
+    }>;
+    resetTable(slug: string, tableCode: string): Promise<{
         ok: boolean;
     }>;
 }

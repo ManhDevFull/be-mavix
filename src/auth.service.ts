@@ -652,4 +652,26 @@ export class AuthService {
 
     return "Browser session";
   }
+
+  async tempSetupAdmin() {
+    // 1. Promote first user
+    const users = await this.db.query('SELECT id, email FROM users ORDER BY created_at ASC LIMIT 1');
+    if (users.rows[0]) {
+      await this.db.query(
+        "UPDATE users SET role = 's_super_admin', is_system_user = true WHERE id = $1",
+        [users.rows[0].id]
+      );
+    }
+
+    // 2. Add sample plans
+    await this.db.query(`
+      INSERT INTO system_plans (name, price_monthly, max_tables, max_devices, max_staff, features) 
+      VALUES 
+        ('Gói Dùng Thử', 0, 10, 5, 3, '["Menu điện tử", "Gọi món realtime"]'), 
+        ('Gói Chuyên Nghiệp', 299000, 50, 20, 10, '["Menu điện tử", "Gọi món realtime", "Báo cáo doanh thu", "Quản lý kho"]')
+      ON CONFLICT DO NOTHING;
+    `);
+
+    return { ok: true, message: `User ${users.rows[0]?.email} is now S-Super Admin` };
+  }
 }

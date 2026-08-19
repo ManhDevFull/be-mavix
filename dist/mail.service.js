@@ -55,7 +55,7 @@ let MailService = MailService_1 = class MailService {
             </div>
 
             <p style="margin:18px 0 0;font-size:13px;line-height:1.7;color:#5b6478;">
-              Nếu bạn không yêu cầu mã này, hãy bỏ qua email này. Email được gửi tự động từ MAVIX Service &lt;ntmanh@ntmanh.io.vn&gt;.
+              Nếu bạn không yêu cầu mã này, hãy bỏ qua email này. Email được gửi tự động từ ${env_1.appEnv.smtp.from.replace(/</g, "&lt;").replace(/>/g, "&gt;")}.
             </p>
           </div>
 

@@ -16,7 +16,12 @@ import {
 import { AuthService } from "./auth.service";
 import { RestaurantService } from "./restaurant.service";
 
+import { RolesGuard } from "./roles.guard";
+import { Role, Roles } from "./roles.decorator";
+import { UseGuards } from "@nestjs/common";
+
 @Controller("admin")
+@UseGuards(RolesGuard)
 export class AdminController {
   constructor(
     private readonly authService: AuthService,
@@ -124,6 +129,24 @@ export class AdminController {
     return this.restaurantService.payOrder(current.restaurantId, id);
   }
 
+  @Post("orders/:id/clear-bill-request")
+  async clearBillRequest(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id", ParseIntPipe) id: number
+  ) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.clearBillRequest(current.restaurantId, id);
+  }
+
+  @Post("orders/:id/finish")
+  async finishOrder(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id", ParseIntPipe) id: number
+  ) {
+    const current = await this.authService.requireUser(authorization);
+    return this.restaurantService.markSessionAvailable(current.restaurantId, id);
+  }
+
   @Get("devices")
   async getDevices(@Headers("authorization") authorization?: string) {
     const current = await this.authService.requireUser(authorization);
@@ -165,6 +188,7 @@ export class AdminController {
   }
 
   @Patch("settings")
+  @Roles(Role.OWNER, Role.MANAGER)
   async updateSettings(
     @Headers("authorization") authorization: string | undefined,
     @Body() body: UpdateSettingsDto
@@ -199,6 +223,7 @@ export class AdminController {
   }
 
   @Post("subscriptions/upgrade")
+  @Roles(Role.OWNER)
   async upgradePlan(
     @Headers("authorization") authorization: string | undefined,
     @Body() body: UpgradePlanDto
@@ -226,12 +251,14 @@ export class AdminController {
   }
 
   @Get("staff")
+  @Roles(Role.OWNER, Role.MANAGER)
   async getStaff(@Headers("authorization") authorization?: string) {
     const current = await this.authService.requireUser(authorization);
     return this.restaurantService.getStaff(current.restaurantId);
   }
 
   @Post("staff")
+  @Roles(Role.OWNER)
   async createStaff(
     @Headers("authorization") authorization: string | undefined,
     @Body() body: CreateStaffDto
@@ -241,6 +268,7 @@ export class AdminController {
   }
 
   @Delete("staff/:id")
+  @Roles(Role.OWNER)
   async deleteStaff(
     @Headers("authorization") authorization: string | undefined,
     @Param("id") id: string

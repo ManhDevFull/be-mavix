@@ -150,9 +150,12 @@ export declare class RestaurantService {
             orderId: any;
             tableCode: any;
             displayName: any;
+            customerNote: any;
             total: number;
             orderStatus: any;
             paymentStatus: any;
+            paymentMode: any;
+            billRequested: boolean;
             items: any;
         }[];
         tables: {
@@ -196,15 +199,24 @@ export declare class RestaurantService {
         orderId: any;
         tableCode: any;
         displayName: any;
+        customerNote: any;
         total: number;
         orderStatus: any;
         paymentStatus: any;
+        paymentMode: any;
+        billRequested: boolean;
         items: any;
     }[]>;
     updateOrderItemStatus(restaurantId: number, orderId: number, itemId: number, status: string): Promise<{
         ok: boolean;
     }>;
     payOrder(restaurantId: number, orderId: number): Promise<{
+        ok: boolean;
+    }>;
+    clearBillRequest(restaurantId: number, orderId: number): Promise<{
+        ok: boolean;
+    }>;
+    markSessionAvailable(restaurantId: number, orderId: number): Promise<{
         ok: boolean;
     }>;
     getDevices(restaurantId: number): Promise<{
@@ -263,6 +275,7 @@ export declare class RestaurantService {
             qrBankAccountNumber: any;
             qrPaymentPrefix: any;
             slug: any;
+            paymentMode: any;
         };
         table: {
             code: any;
@@ -286,6 +299,9 @@ export declare class RestaurantService {
         ok: boolean;
     }>;
     deleteStaff(restaurantId: number, staffId: string): Promise<{
+        ok: boolean;
+    }>;
+    resetTablePublic(slug: string, tableCode: string): Promise<{
         ok: boolean;
     }>;
 }

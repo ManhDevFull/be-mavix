@@ -115,4 +115,8 @@ export declare class AuthService {
     private verifyRefreshToken;
     private hashToken;
     private resolveDeviceName;
+    tempSetupAdmin(): Promise<{
+        ok: boolean;
+        message: string;
+    }>;
 }

@@ -297,30 +297,41 @@ export class RestaurantService {
 
     const requestedStatus = body.status || 'pending';
 
-    // Check for existing unpaid order if it's NOT a prepaid-only flow (handled by frontend usually)
-    // If it's a postpaid/both mode, we might want to merge into an existing pending/unpaid order
-    let existingOrder = null;
-    if (requestedStatus === 'pending') {
-      const checkRes = await this.db.query<{ id: number; total: number }>(
-        `select id, total from orders where table_id = $1 and status = 'pending' limit 1`,
-        [table.tableId]
-      );
-      existingOrder = checkRes.rows[0];
-    }
+    // Always reuse the most recent order for this table while it's occupied.
+    // This ensures all rounds of ordering within one dining session share a single order,
+    // fixing the bug where admin saw 3x items (one order per round).
+    const existingRes = await this.db.query<{ id: number }>(
+      `select o.id from orders o
+       join restaurant_tables rt on rt.id = o.table_id
+       where o.table_id = $1 and rt.status = 'occupied'
+       order by o.created_at desc limit 1`,
+      [table.tableId]
+    );
+    const existingOrder = existingRes.rows[0];
 
     if (existingOrder) {
       orderId = existingOrder.id;
-      // Update existing order total
+      // Append to existing session; update total and clear bill_requested since new items are coming
       await this.db.query(
-        `update orders set total = total + $1, subtotal = subtotal + $1, updated_at = now() where id = $2`,
+        `update orders set total = total + $1, subtotal = subtotal + $1, bill_requested = false, updated_at = now() where id = $2`,
         [subtotal, orderId]
       );
     } else {
       const orderResult = await this.db.query<{ id: number }>(
-        `insert into orders (restaurant_id, table_id, status, customer_note, subtotal, total) values ($1, $2, $3, $4, $5, $6) returning id`,
-        [table.restaurantId, table.tableId, requestedStatus, body.customerNote ?? null, subtotal, subtotal]
+        `insert into orders (restaurant_id, table_id, status, customer_note, subtotal, total, payment_mode_at_order) 
+         values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+        [table.restaurantId, table.tableId, requestedStatus, body.customerNote ?? null, subtotal, subtotal, table.paymentMode]
       );
       orderId = orderResult.rows[0].id;
+    }
+
+    // LOG TRANSACTION if paid (Prepaid mode)
+    if (requestedStatus === 'paid') {
+      const txRef = `${table.qrPaymentPrefix ?? table.restaurantSlug}_T${table.tableCode}_O${orderId}_${Date.now().toString().slice(-4)}`;
+      await this.db.query(
+        `insert into order_transactions (order_id, amount, transaction_ref, payment_method) values ($1, $2, $3, 'qr_transfer')`,
+        [orderId, subtotal, txRef]
+      );
     }
 
     for (const item of finalItems) {
@@ -448,29 +459,27 @@ export class RestaurantService {
   }
 
   async getOrdersBoard(restaurantId: number) {
-    // Logic: Order stays on board if:
-    // 1. It is NOT paid (status <> 'paid')
-    // OR 
-    // 2. It IS paid BUT has items not yet served
+    // Show order on board if:
+    // 1. Has at least 1 item not yet served (kitchen still working)
+    // 2. OR bill_requested = true (guest called for bill, pull back to board to print)
     const orders = await this.db.query(`
-      select o.*, rt.table_code, rt.display_name 
+      select o.*, rt.table_code, rt.display_name, r.payment_mode
       from orders o 
-      join restaurant_tables rt on rt.id = o.table_id 
+      join restaurant_tables rt on rt.id = o.table_id
+      join restaurants r on r.id = o.restaurant_id
       where o.restaurant_id = $1 
         and (
-          o.status <> 'paid' 
-          OR 
           exists (select 1 from order_items where order_id = o.id and status <> 'served')
+          OR o.bill_requested = true
         )
-      order by o.created_at desc`,
+      order by o.bill_requested desc, o.created_at desc`,
       [restaurantId]
     );
 
     const allItems = await this.db.query(`
       select oi.* 
       from order_items oi 
-      join orders o on o.id = oi.order_id 
-      where o.id = any($1)`,
+      where oi.order_id = any($1)`,
       [orders.rows.length > 0 ? orders.rows.map(o => o.id) : [-1]]
     );
 
@@ -481,22 +490,16 @@ export class RestaurantService {
       itemMap.set(i.order_id, curr);
     });
 
-    const sortedOrders = [...orders.rows].sort((a, b) => {
-      const aHasPending = (itemMap.get(a.id) || []).some((item: any) => item.status !== "served");
-      const bHasPending = (itemMap.get(b.id) || []).some((item: any) => item.status !== "served");
-      if (aHasPending !== bHasPending) {
-        return aHasPending ? -1 : 1;
-      }
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    });
-
-    return sortedOrders.map(o => ({
+    return orders.rows.map(o => ({
       orderId: o.id,
       tableCode: o.table_code,
       displayName: o.display_name,
+      customerNote: o.customer_note,
       total: Number(o.total),
       orderStatus: o.status,
       paymentStatus: o.status,
+      paymentMode: o.payment_mode || 'postpaid',
+      billRequested: !!o.bill_requested,
       items: (itemMap.get(o.id) || []).map((i: any) => ({ ...i, unitPrice: Number(i.unit_price) }))
     }));
   }
@@ -559,6 +562,26 @@ export class RestaurantService {
     }
 
     this.gateway.emitToRestaurant(restaurantId, "order_updated", { orderId, status: "paid" });
+    return { ok: true };
+  }
+
+  async clearBillRequest(restaurantId: number, orderId: number) {
+    await this.db.query(
+      `update orders set bill_requested = false where id = $1 and restaurant_id = $2`,
+      [orderId, restaurantId]
+    );
+    this.gateway.emitToRestaurant(restaurantId, "order_updated", { orderId });
+    return { ok: true };
+  }
+
+  async markSessionAvailable(restaurantId: number, orderId: number) {
+    const order = await this.db.query<{ table_id: number }>(
+      `select table_id from orders where id = $1 and restaurant_id = $2`,
+      [orderId, restaurantId]
+    );
+    if (order.rows[0]) {
+      await this.db.query(`update restaurant_tables set status = 'available' where id = $1`, [order.rows[0].table_id]);
+    }
     return { ok: true };
   }
 
@@ -752,8 +775,9 @@ export class RestaurantService {
   async getPublicTableBill(slug: string, tableCode: string) {
     const table = await this.getTableBySlugAndCode(slug, tableCode);
 
+    // Get the most recent order for this session
     const orders = await this.db.query<{ id: number; status: string; total: number; created_at: string }>(
-      `select id, status, total, created_at from orders where table_id = $1 and status <> 'paid' order by created_at asc`,
+      `select id, status, total, created_at from orders where table_id = $1 order by created_at desc limit 1`,
       [table.tableId]
     );
 
@@ -776,7 +800,8 @@ export class RestaurantService {
         qrBankAccountName: table.qrBankAccountName,
         qrBankAccountNumber: table.qrBankAccountNumber,
         qrPaymentPrefix: table.qrPaymentPrefix,
-        slug: table.restaurantSlug
+        slug: table.restaurantSlug,
+        paymentMode: table.paymentMode
       },
       table: {
         code: table.tableCode,
@@ -800,6 +825,16 @@ export class RestaurantService {
 
   async requestBill(slug: string, tableCode: string) {
     const table = await this.getTableBySlugAndCode(slug, tableCode);
+
+    // Set bill_requested = true on the most recent order for this table.
+    // This pulls the order back onto the admin board even if all items are served.
+    await this.db.query(
+      `update orders set bill_requested = true
+       where table_id = $1
+         and id = (select id from orders where table_id = $1 order by created_at desc limit 1)`,
+      [table.tableId]
+    );
+
     this.gateway.emitToRestaurant(table.restaurantId, "bill_requested", {
       tableCode: table.tableCode,
       displayName: table.displayName
@@ -814,6 +849,12 @@ export class RestaurantService {
     }
 
     await this.db.query(`delete from users where id = $1 and restaurant_id = $2`, [staffId, restaurantId]);
+    return { ok: true };
+  }
+
+  async resetTablePublic(slug: string, tableCode: string) {
+    const table = await this.getTableBySlugAndCode(slug, tableCode);
+    await this.db.query(`update restaurant_tables set status = 'available' where id = $1`, [table.tableId]);
     return { ok: true };
   }
 }
